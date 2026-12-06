@@ -202,7 +202,7 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(26px,3.4vw,34px);m
     <span class="internal">Для агентов · доп. скидки застройщика</span>
   </header>
   <main id="app"></main>
-  <p class="foot">Наличие и цены сайта ЛСР проверены 05.12.2026 в 20:43 Дополнительная скидка — из списка застройщика, на сайте ЛСР её нет.<br>Итоговая цена = красная цена сайта − доп. скидка из списка, затем ещё −5% от полученной суммы. Перед бронью сверяйте наличие и цену у застройщика.<br><a href="#stats">Статистика сайта (для владельца)</a></p>
+  <p class="foot">Наличие и цены сайта ЛСР проверены 06.12.2026 в 18:43 Дополнительная скидка — из списка застройщика, на сайте ЛСР её нет.<br>Итоговая цена = красная цена сайта − доп. скидка из списка, затем ещё −5% от полученной суммы. Перед бронью сверяйте наличие и цену у застройщика.<br><a href="#stats">Статистика сайта (для владельца)</a></p>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -216,6 +216,7 @@ const RAW = `316|S|N|22.8|26|19610713|27689300|200524|1
 1672|S|N|24.8|28|22042959|31131340|201880|1
 1206|S|F|23.3|28|23266867|32863345|201414|1
 313|1|N|41.3|26|27083135|38263995|200521|https://cdn.static.lsr.ru/upload/resize_cache/kelnik.estate/a45/5j6dkutjq2pdcol0e56jsktzr5gnfqax/720_480_0/1eA-25-26.png
+1669|1|N|39.7|28|27433970|38760499|201877|https://cdn.static.lsr.ru/upload/resize_cache/kelnik.estate/7e3/u90m88i1bjmp0bj2qbbbw2o8c0o75fd4/720_480_0/1eA-50-28.png
 922|1|N|39.4|23|27498993|38852537|201130|https://cdn.static.lsr.ru/upload/resize_cache/kelnik.estate/aee/dk9foxpnsl36c6blma5tg7pxk5j3etdh/720_480_0/1eA-39-23.png
 733|1|N|39.8|28|27512944|38872262|200941|1
 1677|1|N|39.7|28|27661252|39082188|201885|1
@@ -236,7 +237,7 @@ const RAW = `316|S|N|22.8|26|19610713|27689300|200524|1
 1393|1|N|42.4|23|30308368|42828240|201601|1
 1200|1|F|38.5|28|31187964|44073029|201408|https://cdn.static.lsr.ru/upload/resize_cache/kelnik.estate/485/5ggmcu9fw8ba3ghp0awp1ft2yadj9lcp/720_480_0/1eA-42-28.png
 731|1|N|45.8|28|32107219|45373922|200939|1
-1204|1|F|43.5|28|35214772|49771612|201412|1
+1678|2|N|54.8|28|36714739|51894339|201886|https://cdn.static.lsr.ru/upload/resize_cache/kelnik.estate/2c7/8fbepiadvc23bozi2nn1sk39s0cd9twu/720_480_0/2eAG-9-28.png
 1674|2|N|57.7|28|37442337|52923997|201882|https://cdn.static.lsr.ru/upload/resize_cache/kelnik.estate/9b8/phtcxyiw09nc44ay3j17k63nkp8o7tnq/720_480_0/2eAG-8-28.png
 737|2|N|57.8|28|37757850|53370497|200945|1
 923|2|N|63.0|23|40716396|57557367|201131|https://cdn.static.lsr.ru/upload/resize_cache/kelnik.estate/c1f/gsw0cly02omx2kua86pjepox6xdo98ji/720_480_0/2eAD-5-23.png
@@ -302,7 +303,7 @@ function listView(){
     </div>
     <div class="tiles">
       <div class="tile t-blue"><b>${FLATS.length}</b><span>квартир в продаже</span></div>
-      <div class="tile t-peach"><b class="num">${mln(Math.min(...finals))}–${mln(Math.max(...finals))} млн ₽</b><span>итоговые цены на 05.12.2026</span></div>
+      <div class="tile t-peach"><b class="num">${mln(Math.min(...finals))}–${mln(Math.max(...finals))} млн ₽</b><span>итоговые цены на 06.12.2026</span></div>
       <div class="tile t-sky"><b>${cnt('S')}</b><span>Студии</span></div>
       <div class="tile t-lav"><b>${cnt('1')}</b><span>1-комн. евро</span></div>
       <div class="tile t-mint"><b>${cnt('2')}</b><span>2-комн. евро</span></div>
