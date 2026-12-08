@@ -199,10 +199,10 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(26px,3.4vw,34px);m
     </a>
     <span class="sep"></span>
     <span class="city">Москва<br>Простор-недвижимость</span>
-    <span class="internal">Для агентов · доп. скидки застройщика</span>
+    <span class="internal">Для агентов · скидка 5% от цены сайта</span>
   </header>
   <main id="app"></main>
-  <p class="foot">Наличие и цены сайта ЛСР проверены 08.12.2026 в 16:20 Дополнительная скидка — из списка застройщика, на сайте ЛСР её нет.<br>Итоговая цена = красная цена сайта − доп. скидка из списка, затем ещё −5% от полученной суммы. Перед бронью сверяйте наличие и цену у застройщика.<br><a href="#stats">Статистика сайта (для владельца)</a></p>
+  <p class="foot">Наличие и цены сайта ЛСР проверены 08.12.2026 в 16:20 Скидка 5% — от застройщика, на сайте ЛСР её нет.<br>Итоговая цена = красная цена сайта −5%. Перед бронью сверяйте наличие и цену у застройщика.<br><a href="#stats">Статистика сайта (для владельца)</a></p>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -235,18 +235,15 @@ const RAW = `316|S|N|22.8|26|17664847|24935562|200524|1
 1393|1|N|42.4|23|26689612|37707083|201601|1
 1200|1|F|38.5|28|27463667|38802533|201408|https://cdn.static.lsr.ru/upload/resize_cache/kelnik.estate/485/5ggmcu9fw8ba3ghp0awp1ft2yadj9lcp/720_480_0/1eA-42-28.png
 731|1|N|45.8|28|26994382|38138438|200939|1
+494|1|N|40.7|23|27950602|39491657|200702|https://cdn.static.lsr.ru/upload/resize_cache/kelnik.estate/adc/kxs4po8jnh9jkwop9es91n2g9pls5lmt/720_480_0/1eA-27-23.png
 1204|1|F|43.5|28|31007235|43817289|201412|https://cdn.static.lsr.ru/upload/resize_cache/kelnik.estate/e3e/in6hstdr4478j1ykjhhzo7nvr4dutb7p/720_480_0/1eO-6-28.png
 737|2|N|57.8|28|33997266|48048677|200945|1
 1199|2|F|56.3|28|38417431|54303939|201407|https://cdn.static.lsr.ru/upload/resize_cache/kelnik.estate/398/hq8kba6obj61831eeg4blke03chs92hm/720_480_0/2eAG-4-28.png`;
 
-// Доп. скидки из таблиц застройщика (№ квартиры → %). обновлено 25.11.2026.
-const DISC = {
-  498:12,737:10,741:13,921:12,923:10,1108:13,1121:13,1147:13,1160:13,1179:15,1199:13,1202:13,1205:15,1387:13,1671:12,1674:10,1678:13,
-  176:15,306:12,307:12,308:12,309:12,310:12,313:12,491:10,495:12,497:10,731:16,733:10,734:10,739:10,740:10,916:11,919:10,920:10,922:11,924:12,1200:12,1204:12,1207:10,1385:11,1388:10,1389:10,1391:11,1393:12,1669:12,1670:10,1676:11,1677:12,
-  316:10,738:10,1206:5,1667:10,1672:10,1675:10,1679:10
-};
+// С 08.12.2026 скидки из списка застройщика отменены: у всех квартир только −5% от цены сайта (EXTRA).
+const DISC = {};
 
-// Ещё одна доп. скидка, считается от суммы после скидки из таблицы
+// Скидка от цены сайта, одинаковая для всех квартир
 const EXTRA = 5;
 const TYPE = {S:'Студия','1':'1-комн. евро','2':'2-комн. евро'};
 const TYPE_SHORT = {S:'Студия','1':'1-евро','2':'2-евро'};
@@ -266,7 +263,7 @@ const lsr = f => `https://www.lsr.ru/msk/kvartiry-v-novostroikah/zilart-grand/fl
 const plusMonths = (m) => {const d=new Date(); d.setMonth(d.getMonth()+m); return d.toLocaleDateString('ru-RU');};
 
 const state = {room:'all', disc:'all', finish:'all', sort:'final-asc', q:''};
-try{ const s=JSON.parse(localStorage.getItem('zg-filters')||'null'); if(s) Object.assign(state,s,{q:''}); }catch(e){}
+try{ const s=JSON.parse(localStorage.getItem('zg-filters')||'null'); if(s) Object.assign(state,s,{q:'',disc:'all'}); if(state.sort==='d-desc') state.sort='final-asc'; }catch(e){}
 const save = () => { try{ localStorage.setItem('zg-filters', JSON.stringify(state)); }catch(e){} };
 
 const app = document.getElementById('app');
@@ -294,7 +291,7 @@ function listView(){
       <h1>Квартиры с дополнительной скидкой</h1>
       <p>Москва, Даниловский район, ул. Автозаводская, вл. 23 · бизнес-класс</p>
       <p class="terms">Дом сдан · рассрочка 70% / 30% на 6 месяцев без удорожания</p>
-      <div class="hero-note"><b>Как читать цены:</b> чёрная — базовая цена сайта ЛСР, красная — спецпредложение на сайте, крупная — итог после доп. скидки из списка застройщика и ещё −5% от полученной суммы.</div>
+      <div class="hero-note"><b>Как читать цены:</b> чёрная — базовая цена сайта ЛСР, красная — спецпредложение на сайте, крупная — итог со скидкой 5% от цены на сайте.</div>
     </div>
     <div class="tiles">
       <div class="tile t-blue"><b>${FLATS.length}</b><span>квартир в продаже</span></div>
@@ -319,16 +316,10 @@ function listView(){
     <select class="sel blue" id="sort" aria-label="Сортировка">
       <option value="final-asc">Сначала дешевле</option>
       <option value="final-desc">Сначала дороже</option>
-      <option value="d-desc">Скидка больше</option>
       <option value="save-desc">Выгода в рублях больше</option>
       <option value="area-asc">Площадь меньше</option>
       <option value="area-desc">Площадь больше</option>
     </select>
-  </section>
-  <section class="filters disc-row" aria-label="Размер скидки">
-    <span class="lbl">Доп. скидка:</span>
-    ${chip('disc','all','Любая',null)}
-    ${discs.map(d=>chip('disc',String(d),d+'%',FLATS.filter(f=>f.d===d).length)).join('')}
   </section>
 
   <div class="found">Найдено <b>${list.length}</b> из ${FLATS.length}${list.length?` · итог от <b class="num">${mln(Math.min(...list.map(f=>f.final)))}</b> до <b class="num">${mln(Math.max(...list.map(f=>f.final)))} млн ₽</b>`:''}</div>
@@ -349,7 +340,7 @@ function planBox(f, cls){
   return `<div class="${cls}">
     ${f.plan?`<img src="${f.plan}" alt="Планировка кв. ${f.n}" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=noplan>Планировка — на сайте ЛСР</div>'">`:`<div class="noplan">Планировка — на сайте ЛСР</div>`}
     <div class="badges"><span class="b b-dark">${TYPE_SHORT[f.r]}</span><span class="b b-soft">${f.finish}</span></div>
-    <div class="disc"><small>доп. скидки</small>−${f.d}% и −${EXTRA}%</div>
+    <div class="disc"><small>скидка</small>−${EXTRA}%</div>
   </div>`;
 }
 
@@ -368,7 +359,7 @@ function card(f){
         <div class="pline"><span>Базовая цена сайта</span><b class="black">${fmt(f.base)}</b></div>
         <div class="pline"><span>Цена на сайте</span><b class="red">${fmt(f.red)}</b></div>
         <div class="final">
-          <small>Цена со скидками ${f.d}% и ${EXTRA}%</small>
+          <small>Цена со скидкой ${EXTRA}%</small>
           <b>${fmt(f.final)}</b>
           <span class="save">выгода ${fmt(f.save)} к цене сайта</span>
         </div>
@@ -385,8 +376,7 @@ function copyText(f){
 Квартира № ${f.n}: ${TYPE[f.r].toLowerCase()}, ${area(f.area)}, ${f.floor} этаж, ${f.finish.toLowerCase()}
 
 Цена на сайте: ${fmt(f.red)}
-Дополнительная скидка ${f.d}%: −${fmt(f.save1)} → ${fmt(f.mid)}
-Ещё скидка ${EXTRA}%: −${fmt(f.save2)}
+Скидка ${EXTRA}%: −${fmt(f.save2)}
 Итоговая цена: ${fmt(f.final)}
 
 Рассрочка без удорожания на 6 месяцев:
@@ -418,9 +408,7 @@ function detailView(f){
       <div class="pbox num">
         <div class="pline"><span>Базовая цена сайта</span><b class="black">${fmt(f.base)}</b></div>
         <div class="pline"><span>Цена на сайте (спецпредложение)</span><b class="red">${fmt(f.red)}</b></div>
-        <div class="pline"><span>Доп. скидка застройщика ${f.d}%</span><b class="black">−${fmt(f.save1)}</b></div>
-        <div class="pline"><span>Цена после скидки ${f.d}%</span><b class="black">${fmt(f.mid)}</b></div>
-        <div class="pline"><span>Ещё скидка ${EXTRA}% от этой суммы</span><b class="black">−${fmt(f.save2)}</b></div>
+        <div class="pline"><span>Скидка ${EXTRA}% от цены на сайте</span><b class="black">−${fmt(f.save2)}</b></div>
         <div class="bigfinal">
           <small>Итоговая цена со скидкой</small>
           <b>${fmt(f.final)}</b>
@@ -473,7 +461,7 @@ async function makePdf(f, btn){
     <p class="pa">Москва, ул. Автозаводская, вл. 23 · дом сдан · бизнес-класс</p>
     <div class="pg">
       <div class="pp">${f.plan?`<img src="${f.plan}" alt="">`:''}</div>
-      <table>${row('Площадь',area(f.area))}${row('Этаж',f.floor)}${row('Отделка',f.finish)}${row('Цена на сайте',fmt(f.red))}${row(`Скидка ${f.d}%`,'−'+fmt(f.save1))}${row(`Ещё скидка ${EXTRA}%`,'−'+fmt(f.save2))}</table>
+      <table>${row('Площадь',area(f.area))}${row('Этаж',f.floor)}${row('Отделка',f.finish)}${row('Цена на сайте',fmt(f.red))}${row(`Скидка ${EXTRA}%`,'−'+fmt(f.save2))}</table>
     </div>
     <div class="pf"><small>Итоговая цена</small><b>${fmt(f.final)}</b><span>выгода ${fmt(f.save)} к цене на сайте</span></div>
     <h2>Рассрочка без удорожания на 6 месяцев</h2>
