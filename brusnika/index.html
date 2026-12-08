@@ -92,26 +92,27 @@ a.tile:hover{filter:brightness(.97)}
 .mapctl button{width:40px;height:40px;border:0;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(1,46,69,.18);font-size:22px;font-weight:700;color:var(--ink)}
 .attrib{position:absolute;right:20px;bottom:16px;font-size:11px;background:rgba(255,255,255,.85);border-radius:6px;padding:1px 6px;color:var(--muted)}
 .card.ag{border:1px solid var(--red)}
-.backpill{align-self:flex-start;background:var(--blue-soft)}
-.pjhead{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;align-items:stretch}
-.pjgal{position:relative;border-radius:26px;overflow:hidden;background:#cfd8e0;aspect-ratio:4/3;max-width:100%;align-self:start}
-.pjgal img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.pjgal img.pjbg{object-fit:cover;filter:blur(24px) brightness(.85);transform:scale(1.15)}
-.pjnav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.92);font-size:28px;font-weight:700;color:var(--ink);box-shadow:0 2px 10px rgba(1,46,69,.2)}
-.pjnav.l{left:16px}.pjnav.r{right:16px}
-.pjcnt{position:absolute;left:16px;bottom:16px;background:rgba(1,46,69,.75);color:#fff;border-radius:12px;padding:5px 12px;font-weight:700;font-size:15px}
-.pjfull{position:absolute;right:16px;bottom:16px;border:0;background:#fff;border-radius:16px;padding:10px 16px;font-weight:700;font-size:15px;box-shadow:0 2px 10px rgba(1,46,69,.2)}
-.pjinfo{background:var(--card);border-radius:26px;padding:22px 26px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.pjaddr{color:var(--muted);font-size:15px}
-.pjname{font-family:var(--display);font-weight:400;font-size:clamp(32px,4vw,48px);line-height:1.05;margin:0}
-.pjmetro{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:16px}
-.pjmetro span{display:inline-flex;align-items:center;gap:7px}
-.pjmetro i{width:11px;height:11px;border-radius:50%;display:inline-block}
-.pjfacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin:4px 0 0}
-.pjfacts dt{color:var(--muted);font-size:14px}
-.pjfacts dd{margin:2px 0 0;font-weight:700;font-size:17px}
-@media (max-width:980px){.pjhead{grid-template-columns:1fr}.pjgal{min-height:240px}}
-@media (max-width:620px){.pjinfo{padding:20px}.pjfacts dd{font-size:16px}.pjnav{width:42px;height:42px;font-size:22px}}
+.pjtop{display:flex;gap:8px;flex-wrap:wrap}
+.pjtop .btn{border-radius:16px;padding:10px 16px;font-size:15px}
+.pjhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.pjgal{position:relative;border-radius:26px;overflow:hidden;background:var(--card);min-height:280px}
+.pjgal img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:opacity .25s}
+.pjnav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:22px;font-weight:700;color:var(--ink)}
+.pjnav.l{left:12px}.pjnav.r{right:12px}
+.pjcnt{position:absolute;left:12px;bottom:12px;background:rgba(1,46,69,.6);color:#fff;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700}
+.pjfull{position:absolute;right:12px;bottom:12px;border:0;background:rgba(255,255,255,.92);border-radius:12px;padding:7px 12px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;color:var(--ink)}
+.pjinfo{background:var(--card);border-radius:26px;padding:22px 24px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.pjaddr{font-size:13px;color:var(--muted)}
+.pjname{font-family:var(--display);font-weight:400;font-size:clamp(26px,3.2vw,34px);line-height:1.15;margin:0}
+.pjmetro{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;font-size:14px}
+.pjmetro span{display:inline-flex;align-items:center;gap:6px}
+.pjmetro i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.pjfacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.pjfacts small{display:block;color:var(--muted);font-size:13px}
+.pjfacts b{font-size:16px}
+.pjmore{margin-top:auto}
+@media (max-width:980px){.pjhead{grid-template-columns:1fr}.pjgal{min-height:0;aspect-ratio:16/10}}
+@media (max-width:620px){.pjinfo{padding:18px 20px}}
 .sitelink{align-self:flex-start;margin-top:6px;background:var(--blue-soft);color:var(--blue);font-weight:700;border-radius:18px;padding:9px 16px;text-decoration:none;font-size:15px}
 .sitelink:hover{background:var(--blue);color:#fff}
 .mgr{background:var(--card);border-radius:26px;padding:22px 24px;display:flex;flex-direction:column;gap:14px}
@@ -850,30 +851,26 @@ function projHead(slug,p,L,st,blds,terms){
       <div class="bbody"><div class="brow"><b>${esc(b.replace('Дом','Корпус'))}</b><span>Сдача · ${s.d}</span></div>
       <div class="brow num"><b class="bpr">от ${fmt(s.min)}</b><span>${String(s.amin).replace('.',',')}–${String(s.amax).replace('.',',')} м²</span></div></div></button>`}).join('');
   return `
-  <a class="pill backpill" href="#home">‹ Все проекты</a>
+  <div class="pjtop"><a class="btn btn-soft" href="#home">‹ Все проекты</a><button type="button" class="btn btn-soft" id="phtoggle" aria-expanded="${open}">${open?'Свернуть':'О квартале и генплан'}</button><a class="btn btn-soft" href="https://moskva.brusnika.ru/projects/${slug}/" target="_blank" rel="noopener">На сайте Брусники ↗</a></div>
   <section class="pjhead">
-    <div class="pjgal" id="pjgal" data-i="0">
-      ${gal.length?`<img id="pjbg" class="pjbg" src="${gal[0]}" alt=""><img id="pjimg" src="${gal[0]}" alt="${esc(p.name)}">`:''}
-      ${gal.length>1?`<button type="button" class="pjnav l" data-pj="-1" aria-label="Предыдущее фото">‹</button><button type="button" class="pjnav r" data-pj="1" aria-label="Следующее фото">›</button>`:''}
-      <span class="pjcnt" id="pjcnt">1 / ${gal.length}</span>
-      <button type="button" class="pjfull" id="pjfull">⛶ На весь экран</button>
+    <div class="pjgal" id="pjgal">
+      ${gal.length?`<img id="pjimg" src="${gal[0]}" alt="${esc(p.name)}">`:''}
+      ${gal.length>1?`<button type="button" class="pjnav l" data-pj="-1" aria-label="Предыдущее фото">‹</button><button type="button" class="pjnav r" data-pj="1" aria-label="Следующее фото">›</button><span class="pjcnt" id="pjcnt">1 / ${gal.length}</span>`:''}
+      <button type="button" class="pjfull" id="pjfull"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>На весь экран</button>
     </div>
     <div class="pjinfo">
-      <span class="pjaddr">${esc(p.place)}</span>
+      <div class="pjaddr">${esc(p.place)}</div>
       <h1 class="pjname">${esc(p.name)}</h1>
-      <div class="pjmetro">${p.metro.map(m=>`<span><i style="background:${m[1]}"></i>${m[0]}</span>`).join('')}</div>
-      <dl class="pjfacts num">
-        <div><dt>В продаже</dt><dd>${nSale} кв.</dd></div>
-        <div><dt>Под бронью</dt><dd>${nBk}</dd></div>
-        <div><dt>Цена от</dt><dd>${mln(st.min)} млн ₽</dd></div>
-        <div><dt>Сдача</dt><dd>${st.del.map(d=>d.replace(' квартал',' кв.')).join(', ')}</dd></div>
-        ${F.ceil?`<div><dt>Высота потолков</dt><dd>${F.ceil}</dd></div>`:''}
-        ${F.floors?`<div><dt>Этажность</dt><dd>${F.floors}</dd></div>`:''}
-        <div><dt>Отделка</dt><dd>${finTxt}</dd></div>
-        <div><dt>Бронь</dt><dd>${fmt(BOOK(slug))} · 10 дней</dd></div>
-      </dl>
-      <div class="chips">${agentOk(slug,blds.includes('Дом 1')?'Дом 1':blds[0])?`<span class="tg ag">${slug==='izdanie'?'Скидка агента '+AGS+'% · дом 1':'Скидка агента '+AGS+'%'}</span>`:''}${[...new Set(terms)].map(t=>`<span class="tg b">${t}</span>`).join('')}</div>
-      <div class="pbtns"><button type="button" class="btn btn-soft" id="phtoggle" aria-expanded="${open}">${open?'Свернуть':'О квартале и генплан'}</button><a class="btn btn-soft" href="https://moskva.brusnika.ru/projects/${slug}/" target="_blank" rel="noopener">На сайте Брусники ↗</a></div>
+      <div class="pjmetro">${p.metro.map(m=>`<span><i style="background:${m[1]}"></i>${m[0]}</span>`).join('')}${agentOk(slug,blds.includes('Дом 1')?'Дом 1':blds[0])?`<span class="tg ag">${slug==='izdanie'?'Скидка агента '+AGS+'% · дом 1':'Скидка агента '+AGS+'%'}</span>`:''}</div>
+      <div class="pjfacts num">
+        <div><small>В продаже</small><b>${nSale} кв.</b></div>
+        <div><small>Под бронью</small><b>${nBk}</b></div>
+        <div><small>Цена от</small><b>${mln(st.min)} млн ₽</b></div>
+        <div><small>Сдача</small><b>${st.del.map(d=>d.replace(' квартал',' кв.')).join(', ')}</b></div>
+        ${F.ceil?`<div><small>Потолки</small><b>${F.ceil}</b></div>`:''}
+        ${F.floors?`<div><small>Этажность</small><b>${F.floors}</b></div>`:''}
+      </div>
+      <div class="fine pjmore">Отделка: ${finTxt.toLowerCase()} · бронь ${fmt(BOOK(slug))} на 10 дней</div>
     </div>
   </section>
   ${open?`
@@ -902,7 +899,7 @@ function projHead(slug,p,L,st,blds,terms){
 }
 function bindHead(slug){
   { const M=PMETA[slug]||{ph:[]}, gal=[...M.ph.slice(1),M.ph[0],M.gp].filter(Boolean), box=document.getElementById('pjgal');
-    if(box&&gal.length){ let i=0; const show=k=>{i=(k+gal.length)%gal.length; document.getElementById('pjimg').src=gal[i]; document.getElementById('pjbg').src=gal[i]; document.getElementById('pjcnt').textContent=(i+1)+' / '+gal.length;};
+    if(box&&gal.length){ let i=0; const show=k=>{i=(k+gal.length)%gal.length; document.getElementById('pjimg').src=gal[i]; document.getElementById('pjcnt').textContent=(i+1)+' / '+gal.length;};
       box.querySelectorAll('[data-pj]').forEach(b=>b.onclick=()=>show(i+(+b.dataset.pj)));
       let sx=null; box.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true}); box.addEventListener('touchend',e=>{if(sx==null)return; const dx=e.changedTouches[0].clientX-sx; if(Math.abs(dx)>40) show(i+(dx<0?1:-1)); sx=null;});
       document.getElementById('pjfull').onclick=()=>openGal(gal,i); } }
