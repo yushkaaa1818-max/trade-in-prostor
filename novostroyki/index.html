@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Карта новостроек · Простор</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
+<style>
+/* Айдентика «Простор»: светлый фон, белые скруглённые карточки, синий бренд, оранжевый акцент */
+:root{
+  --bg:#eef2f7; --surface:#f5f7fb; --card:#fff; --ink:#012e45; --muted:#536774; --line:#dce5ec;
+  --blue:#1879d4; --blue-soft:#ddebf8; --accent:#f89332; --accent-soft:#fee9d6; --lav:#dddef8; --mint:#dcf5e8;
+  --red:#d6153c; --red-soft:#fdecef; --green:#14804a;
+  --display:"Trebuchet MS","Lato",Arial,sans-serif; --text:"Lato","Trebuchet MS",Arial,sans-serif;
+  --r:26px; --r2:18px; --r3:14px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--text);font-size:16px;line-height:1.4;-webkit-font-smoothing:antialiased;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+img{max-width:100%}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+
+.shell{max-width:1320px;margin:0 auto;padding-block:16px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:start}
+body.embed .shell{grid-template-columns:1fr;padding-block:12px 24px}
+body.embed .side{display:none}
+.side{position:sticky;top:16px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border-radius:var(--r);padding:20px 22px}
+.brandcard{background:var(--card);border-radius:var(--r);padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.brandcard img{width:100%;max-width:204px;height:auto;display:block}
+.badge{background:var(--accent-soft);color:#8a4a0b;border-radius:16px;padding:7px 12px;font-size:13px;font-weight:700}
+.nav{background:var(--card);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:4px}
+.nav a{display:flex;justify-content:space-between;align-items:center;gap:8px;text-decoration:none;border-radius:var(--r2);padding:10px 14px;font-weight:700;font-size:15px}
+.nav a:hover{background:var(--surface)}
+.nav a.on{background:var(--blue);color:#fff}
+.nav a.sub{font-weight:400;font-size:14px;padding:7px 14px}
+.nav a.sub i{font-style:normal;font-size:12px;background:var(--blue-soft);border-radius:10px;padding:1px 8px}
+.nav a.on i{background:#fff;color:var(--ink)}
+.nav hr{border:0;border-top:1px solid var(--line);margin:6px 8px}
+.nav .cap{font-size:12px;color:var(--muted);padding:4px 14px 0}
+main{display:flex;flex-direction:column;gap:18px;min-width:0}
+
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,3.2vw,34px);line-height:1.15}
+h2{font-size:clamp(20px,2.4vw,26px);line-height:1.2}
+h3{font-size:19px}
+.eyebrow{color:var(--blue);font-weight:700;font-size:14px}
+.fine{font-size:13px;color:var(--muted)}
+.sechead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:4px 4px 0}
+.sechead .fine{margin-left:auto}
+.btn{border:0;border-radius:16px;padding:10px 16px;font-weight:700;font-size:15px;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn-main{background:var(--accent);color:#fff}.btn-main:hover{background:#e7801f}
+.btn-blue{background:var(--blue);color:#fff}.btn-blue:hover{background:#1166b5}
+.btn-soft{background:var(--blue-soft);color:var(--blue)}.btn-soft:hover{background:var(--blue);color:#fff}
+.btn-red{background:var(--red-soft);color:var(--red)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:0;background:var(--card);border-radius:22px;padding:8px 14px;display:inline-flex;gap:8px;align-items:center;font-size:15px}
+.chip i{font-style:normal;background:var(--accent-soft);border-radius:12px;padding:1px 8px;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--accent);color:#fff}
+.chip[aria-pressed="true"] i{background:#fff;color:var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tg{border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700;background:var(--mint);color:var(--green)}
+.tg.ag{background:var(--red-soft);color:var(--red);border:1px solid var(--red)}
+.empty{background:var(--card);border-radius:var(--r);padding:36px;text-align:center;color:var(--muted)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
+.hero .card{display:flex;flex-direction:column;gap:10px}
+.hero p{margin:0;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:96px}
+.tile b{font-family:var(--display);font-size:30px;line-height:1}
+.t-blue{background:var(--blue);color:#fff}.t-peach{background:var(--accent-soft)}.t-sky{background:var(--blue-soft)}.t-mint{background:var(--mint)}
+
+/* map */
+.mapcard{background:var(--card);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:12px}
+.lwrap{position:relative;border-radius:var(--r2);overflow:hidden;isolation:isolate}
+.lmap{height:clamp(380px,60vh,620px);background:#e8ece6}
+body.embed .lmap{height:clamp(420px,72vh,760px)}
+.lwrap.full{position:fixed;inset:0;z-index:1000;border-radius:0}
+.lwrap.full .lmap{height:100%}
+body.noscroll{overflow:hidden}
+.lfull{position:absolute;right:12px;top:12px;z-index:1001;border:0;background:#fff;border-radius:14px;padding:9px 14px;font-weight:700;font-size:14px;box-shadow:0 2px 10px rgba(1,46,69,.2)}
+.lhint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:1001;background:rgba(1,46,69,.78);color:#fff;font-size:13px;border-radius:10px;padding:6px 12px;pointer-events:none;white-space:nowrap}
+.lmk{background:none;border:0}
+.lpin{position:absolute;left:0;top:0;transform:translate(-50%,calc(-100% - 6px));display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.lpb{display:flex;align-items:center;gap:6px;background:#fff;border-radius:12px;padding:6px 10px 6px 8px;font-weight:700;font-size:14px;color:#111;box-shadow:0 2px 10px rgba(1,46,69,.25);white-space:nowrap;position:relative;font-family:var(--text)}
+.lpb::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:2px}
+.lpb svg{width:16px;height:16px;color:var(--blue)}
+.lpin.hot .lpb{box-shadow:0 0 0 1.5px var(--red),0 2px 10px rgba(1,46,69,.25)}
+.lpl{font-size:11px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.9);border-radius:6px;padding:0 6px;margin-top:7px;white-space:nowrap}
+.lpin:hover .lpb{background:var(--blue);color:#fff}.lpin:hover .lpb svg{color:#fff}
+.leaflet-container{font-family:var(--text)}
+.leaflet-control-zoom{border:0!important;box-shadow:0 2px 10px rgba(1,46,69,.2)!important;border-radius:12px!important;overflow:hidden}
+.leaflet-control-zoom a{width:36px!important;height:36px!important;line-height:36px!important;font-size:20px!important;color:var(--ink)!important}
+
+/* project cards */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px}
+.pcard{background:var(--card);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;text-decoration:none;border:1px solid transparent;transition:border-color .15s,transform .15s}
+.pcard:hover{border-color:var(--blue-soft);transform:translateY(-2px)}
+.pcard .ph{aspect-ratio:16/9;background:var(--surface) center/cover no-repeat;position:relative}
+.pcard .ph .dev{position:absolute;left:12px;top:12px;background:#fff;border-radius:10px;padding:3px 10px;font-size:13px;font-weight:700}
+.pcard .bd{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px}
+.pcard h3{font-size:21px}
+.metro{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13.5px}
+.metro span{display:inline-flex;align-items:center;gap:6px}
+.metro i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+.kv small{display:block;color:var(--muted);font-size:13px}
+.kv b{font-size:16px}
+
+/* project page */
+.pjtop{display:flex;gap:8px;flex-wrap:wrap}
+.pjhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.gal{position:relative;border-radius:var(--r);overflow:hidden;background:var(--card);min-height:280px}
+.gal img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gal .noph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;text-align:center;padding:20px}
+.gnav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:22px;font-weight:700}
+.gnav.l{left:12px}.gnav.r{right:12px}
+.gcnt{position:absolute;left:12px;bottom:12px;background:rgba(1,46,69,.6);color:#fff;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700}
+.gfull{position:absolute;right:12px;bottom:12px;border:0;background:rgba(255,255,255,.92);border-radius:12px;padding:7px 12px;font-size:13px;font-weight:700}
+.pjinfo{display:flex;flex-direction:column;gap:12px;min-width:0}
+.about{margin:0;line-height:1.6}
+
+/* managers */
+.mgrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
+.mg{background:var(--surface);border-radius:var(--r3);padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mg a.t{display:flex;flex-direction:column;text-decoration:none}
+.mg .n{font-weight:700;font-size:14px}
+.mg .p{color:var(--blue);font-weight:700;font-size:15px}
+.mg .call{background:var(--blue);color:#fff;border-radius:9px;padding:5px 10px;font-size:12.5px;font-weight:700;text-decoration:none}
+
+/* terms */
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.tcard{background:var(--surface);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.tcard b{font-size:16px}
+.tcard p{margin:0;color:var(--muted);font-size:14.5px;white-space:pre-line}
+
+/* flats */
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sel{border:0;background:var(--card);border-radius:22px;padding:8px 14px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.fcard{background:var(--card);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px;text-decoration:none;border:1px solid transparent}
+.fcard:hover{border-color:var(--blue-soft)}
+.fcard.ag{border-color:var(--red)}
+.plan{position:relative;border:1px solid var(--line);border-radius:var(--r2);aspect-ratio:4/3;max-width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff}
+.plan img{width:100%;height:100%;object-fit:contain;padding:30px 8px 8px}
+.badges{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap}
+.bd1{border-radius:10px;padding:3px 9px;font-size:13px;font-weight:700;background:var(--ink);color:#fff}
+.bd2{border-radius:10px;padding:3px 9px;font-size:13px;background:var(--blue-soft)}
+.stamp{position:absolute;right:10px;top:10px;border-radius:12px;padding:6px 12px;font-weight:900;font-size:15px;color:#fff;background:var(--red)}
+.stamp.bk{background:#6b7379}
+.fbody{padding:0 6px 6px;display:flex;flex-direction:column;gap:8px}
+.fbody h3{font-size:19px}
+.pl{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--muted)}
+.pl b{color:var(--ink);white-space:nowrap}
+.big{background:var(--surface);border-radius:16px;padding:10px 12px}
+.big small{display:block;color:var(--muted);font-size:13px}
+.big b{font-family:var(--display);font-size:24px}
+.agbox{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--red);background:var(--red-soft);color:var(--red);border-radius:14px;padding:8px 12px;font-weight:700;font-size:14px}
+.agbox b{font-size:18px}
+
+/* flat page */
+.fpage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.fpage .plan{aspect-ratio:4/3;border:0}
+
+/* admin */
+.adm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.form{display:flex;flex-direction:column;gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:700}
+.form input,.form select,.form textarea{border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:15px;background:#fff;color:var(--ink);font-weight:400;width:100%}
+.form textarea{min-height:80px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.amap{height:240px;border-radius:14px;overflow:hidden}
+.alist{display:flex;flex-direction:column;gap:6px}
+.aitem{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface);border-radius:12px;padding:8px 12px;font-size:14px}
+.aitem .btns .btn{padding:5px 10px;font-size:13px;border-radius:10px}
+.note{background:var(--accent-soft);border-radius:var(--r2);padding:12px 16px;font-size:14px}
+.code{background:var(--surface);border-radius:12px;padding:10px 12px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;white-space:pre-wrap;word-break:break-all;user-select:all}
+.foot{font-size:13px;color:var(--muted);text-align:center;margin:6px 0 0}
+
+/* gallery viewer */
+.pv{position:fixed;inset:0;z-index:2000;background:rgba(1,20,32,.94);display:flex;align-items:center;justify-content:center}
+.pv img{max-width:calc(100vw - 32px);max-height:calc(100vh - 96px);object-fit:contain;border-radius:12px}
+.pv button{position:absolute;border:0;background:rgba(255,255,255,.92);border-radius:50%;width:46px;height:46px;font-size:24px;font-weight:700}
+.pv .x{right:16px;top:16px}.pv .l{left:16px;top:50%;transform:translateY(-50%)}.pv .r{right:16px;top:50%;transform:translateY(-50%)}
+
+@media (max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero,.pjhead,.fpage,.adm{grid-template-columns:1fr}}
+@media (max-width:860px){.shell{grid-template-columns:1fr}.side{position:static}.nav{flex-direction:row;flex-wrap:wrap}.nav hr,.nav .cap,.nav a.sub{display:none}.gal{min-height:0;aspect-ratio:16/10}}
+@media (max-width:620px){.grid{grid-template-columns:1fr}.row2{grid-template-columns:1fr}.card{padding:18px}.lmap{height:440px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* leaflet 1.9.4 */
+ .leaflet-pane, .leaflet-tile, .leaflet-marker-icon, .leaflet-marker-shadow, .leaflet-tile-container, .leaflet-pane > svg, .leaflet-pane > canvas, .leaflet-zoom-box, .leaflet-image-layer, .leaflet-layer { position: absolute; left: 0; top: 0; } .leaflet-container { overflow: hidden; } .leaflet-tile, .leaflet-marker-icon, .leaflet-marker-shadow { -webkit-user-select: none; -moz-user-select: none; user-select: none; -webkit-user-drag: none; } .leaflet-tile::selection { background: transparent; } .leaflet-safari .leaflet-tile { image-rendering: -webkit-optimize-contrast; } .leaflet-safari .leaflet-tile-container { width: 1600px; height: 1600px; -webkit-transform-origin: 0 0; } .leaflet-marker-icon, .leaflet-marker-shadow { display: block; } .leaflet-container .leaflet-overlay-pane svg { max-width: none !important; max-height: none !important; } .leaflet-container .leaflet-marker-pane img, .leaflet-container .leaflet-shadow-pane img, .leaflet-container .leaflet-tile-pane img, .leaflet-container img.leaflet-image-layer, .leaflet-container .leaflet-tile { max-width: none !important; max-height: none !important; width: auto; padding: 0; } .leaflet-container img.leaflet-tile { mix-blend-mode: plus-lighter; } .leaflet-container.leaflet-touch-zoom { -ms-touch-action: pan-x pan-y; touch-action: pan-x pan-y; } .leaflet-container.leaflet-touch-drag { -ms-touch-action: pinch-zoom; touch-action: none; touch-action: pinch-zoom; } .leaflet-container.leaflet-touch-drag.leaflet-touch-zoom { -ms-touch-action: none; touch-action: none; } .leaflet-container { -webkit-tap-highlight-color: transparent; } .leaflet-container a { -webkit-tap-highlight-color: rgba(51, 181, 229, 0.4); } .leaflet-tile { filter: inherit; visibility: hidden; } .leaflet-tile-loaded { visibility: inherit; } .leaflet-zoom-box { width: 0; height: 0; -moz-box-sizing: border-box; box-sizing: border-box; z-index: 800; } .leaflet-overlay-pane svg { -moz-user-select: none; } .leaflet-pane { z-index: 400; } .leaflet-tile-pane { z-index: 200; } .leaflet-overlay-pane { z-index: 400; } .leaflet-shadow-pane { z-index: 500; } .leaflet-marker-pane { z-index: 600; } .leaflet-tooltip-pane { z-index: 650; } .leaflet-popup-pane { z-index: 700; } .leaflet-map-pane canvas { z-index: 100; } .leaflet-map-pane svg { z-index: 200; } .leaflet-vml-shape { width: 1px; height: 1px; } .lvml { behavior: none; display: inline-block; position: absolute; } .leaflet-control { position: relative; z-index: 800; pointer-events: visiblePainted; pointer-events: auto; } .leaflet-top, .leaflet-bottom { position: absolute; z-index: 1000; pointer-events: none; } .leaflet-top { top: 0; } .leaflet-right { right: 0; } .leaflet-bottom { bottom: 0; } .leaflet-left { left: 0; } .leaflet-control { float: left; clear: both; } .leaflet-right .leaflet-control { float: right; } .leaflet-top .leaflet-control { margin-top: 10px; } .leaflet-bottom .leaflet-control { margin-bottom: 10px; } .leaflet-left .leaflet-control { margin-left: 10px; } .leaflet-right .leaflet-control { margin-right: 10px; } .leaflet-fade-anim .leaflet-popup { opacity: 0; -webkit-transition: opacity 0.2s linear; -moz-transition: opacity 0.2s linear; transition: opacity 0.2s linear; } .leaflet-fade-anim .leaflet-map-pane .leaflet-popup { opacity: 1; } .leaflet-zoom-animated { -webkit-transform-origin: 0 0; -ms-transform-origin: 0 0; transform-origin: 0 0; } svg.leaflet-zoom-animated { will-change: transform; } .leaflet-zoom-anim .leaflet-zoom-animated { -webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1); -moz-transition: -moz-transform 0.25s cubic-bezier(0,0,0.25,1); transition: transform 0.25s cubic-bezier(0,0,0.25,1); } .leaflet-zoom-anim .leaflet-tile, .leaflet-pan-anim .leaflet-tile { -webkit-transition: none; -moz-transition: none; transition: none; } .leaflet-zoom-anim .leaflet-zoom-hide { visibility: hidden; } .leaflet-interactive { cursor: pointer; } .leaflet-grab { cursor: -webkit-grab; cursor: -moz-grab; cursor: grab; } .leaflet-crosshair, .leaflet-crosshair .leaflet-interactive { cursor: crosshair; } .leaflet-popup-pane, .leaflet-control { cursor: auto; } .leaflet-dragging .leaflet-grab, .leaflet-dragging .leaflet-grab .leaflet-interactive, .leaflet-dragging .leaflet-marker-draggable { cursor: move; cursor: -webkit-grabbing; cursor: -moz-grabbing; cursor: grabbing; } .leaflet-marker-icon, .leaflet-marker-shadow, .leaflet-image-layer, .leaflet-pane > svg path, .leaflet-tile-container { pointer-events: none; } .leaflet-marker-icon.leaflet-interactive, .leaflet-image-layer.leaflet-interactive, .leaflet-pane > svg path.leaflet-interactive, svg.leaflet-image-layer.leaflet-interactive path { pointer-events: visiblePainted; pointer-events: auto; } .leaflet-container { background: #ddd; outline-offset: 1px; } .leaflet-container a { color: #0078A8; } .leaflet-zoom-box { border: 2px dotted #38f; background: rgba(255,255,255,0.5); } .leaflet-container { font-family: "Helvetica Neue", Arial, Helvetica, sans-serif; font-size: 12px; font-size: 0.75rem; line-height: 1.5; } .leaflet-bar { box-shadow: 0 1px 5px rgba(0,0,0,0.65); border-radius: 4px; } .leaflet-bar a { background-color: #fff; border-bottom: 1px solid #ccc; width: 26px; height: 26px; line-height: 26px; display: block; text-align: center; text-decoration: none; color: black; } .leaflet-bar a, .leaflet-control-layers-toggle { background-position: 50% 50%; background-repeat: no-repeat; display: block; } .leaflet-bar a:hover, .leaflet-bar a:focus { background-color: #f4f4f4; } .leaflet-bar a:first-child { border-top-left-radius: 4px; border-top-right-radius: 4px; } .leaflet-bar a:last-child { border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; border-bottom: none; } .leaflet-bar a.leaflet-disabled { cursor: default; background-color: #f4f4f4; color: #bbb; } .leaflet-touch .leaflet-bar a { width: 30px; height: 30px; line-height: 30px; } .leaflet-touch .leaflet-bar a:first-child { border-top-left-radius: 2px; border-top-right-radius: 2px; } .leaflet-touch .leaflet-bar a:last-child { border-bottom-left-radius: 2px; border-bottom-right-radius: 2px; } .leaflet-control-zoom-in, .leaflet-control-zoom-out { font: bold 18px 'Lucida Console', Monaco, monospace; text-indent: 1px; } .leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out { font-size: 22px; } .leaflet-control-layers { box-shadow: 0 1px 5px rgba(0,0,0,0.4); background: #fff; border-radius: 5px; } .leaflet-control-layers-toggle { background-image: none; width: 36px; height: 36px; } .leaflet-retina .leaflet-control-layers-toggle { background-image: none; background-size: 26px 26px; } .leaflet-touch .leaflet-control-layers-toggle { width: 44px; height: 44px; } .leaflet-control-layers .leaflet-control-layers-list, .leaflet-control-layers-expanded .leaflet-control-layers-toggle { display: none; } .leaflet-control-layers-expanded .leaflet-control-layers-list { display: block; position: relative; } .leaflet-control-layers-expanded { padding: 6px 10px 6px 6px; color: #333; background: #fff; } .leaflet-control-layers-scrollbar { overflow-y: scroll; overflow-x: hidden; padding-right: 5px; } .leaflet-control-layers-selector { margin-top: 2px; position: relative; top: 1px; } .leaflet-control-layers label { display: block; font-size: 13px; font-size: 1.08333em; } .leaflet-control-layers-separator { height: 0; border-top: 1px solid #ddd; margin: 5px -10px 5px -6px; } .leaflet-default-icon-path { background-image: none; } .leaflet-container .leaflet-control-attribution { background: #fff; background: rgba(255, 255, 255, 0.8); margin: 0; } .leaflet-control-attribution, .leaflet-control-scale-line { padding: 0 5px; color: #333; line-height: 1.4; } .leaflet-control-attribution a { text-decoration: none; } .leaflet-control-attribution a:hover, .leaflet-control-attribution a:focus { text-decoration: underline; } .leaflet-attribution-flag { display: inline !important; vertical-align: baseline !important; width: 1em; height: 0.6669em; } .leaflet-left .leaflet-control-scale { margin-left: 5px; } .leaflet-bottom .leaflet-control-scale { margin-bottom: 5px; } .leaflet-control-scale-line { border: 2px solid #777; border-top: none; line-height: 1.1; padding: 2px 5px 1px; white-space: nowrap; -moz-box-sizing: border-box; box-sizing: border-box; background: rgba(255, 255, 255, 0.8); text-shadow: 1px 1px #fff; } .leaflet-control-scale-line:not(:first-child) { border-top: 2px solid #777; border-bottom: none; margin-top: -2px; } .leaflet-control-scale-line:not(:first-child):not(:last-child) { border-bottom: 2px solid #777; } .leaflet-touch .leaflet-control-attribution, .leaflet-touch .leaflet-control-layers, .leaflet-touch .leaflet-bar { box-shadow: none; } .leaflet-touch .leaflet-control-layers, .leaflet-touch .leaflet-bar { border: 2px solid rgba(0,0,0,0.2); background-clip: padding-box; } .leaflet-popup { position: absolute; text-align: center; margin-bottom: 20px; } .leaflet-popup-content-wrapper { padding: 1px; text-align: left; border-radius: 12px; } .leaflet-popup-content { margin: 13px 24px 13px 20px; line-height: 1.3; font-size: 13px; font-size: 1.08333em; min-height: 1px; } .leaflet-popup-content p { margin: 17px 0; margin: 1.3em 0; } .leaflet-popup-tip-container { width: 40px; height: 20px; position: absolute; left: 50%; margin-top: -1px; margin-left: -20px; overflow: hidden; pointer-events: none; } .leaflet-popup-tip { width: 17px; height: 17px; padding: 1px; margin: -10px auto 0; pointer-events: auto; -webkit-transform: rotate(45deg); -moz-transform: rotate(45deg); -ms-transform: rotate(45deg); transform: rotate(45deg); } .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: white; color: #333; box-shadow: 0 3px 14px rgba(0,0,0,0.4); } .leaflet-container a.leaflet-popup-close-button { position: absolute; top: 0; right: 0; border: none; text-align: center; width: 24px; height: 24px; font: 16px/24px Tahoma, Verdana, sans-serif; color: #757575; text-decoration: none; background: transparent; } .leaflet-container a.leaflet-popup-close-button:hover, .leaflet-container a.leaflet-popup-close-button:focus { color: #585858; } .leaflet-popup-scrolled { overflow: auto; } .leaflet-oldie .leaflet-popup-content-wrapper { -ms-zoom: 1; } .leaflet-oldie .leaflet-popup-tip { width: 24px; margin: 0 auto; -ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)"; filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678); } .leaflet-oldie .leaflet-control-zoom, .leaflet-oldie .leaflet-control-layers, .leaflet-oldie .leaflet-popup-content-wrapper, .leaflet-oldie .leaflet-popup-tip { border: 1px solid #999; } .leaflet-div-icon { background: #fff; border: 1px solid #666; } .leaflet-tooltip { position: absolute; padding: 6px; background-color: #fff; border: 1px solid #fff; border-radius: 3px; color: #222; white-space: nowrap; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,0.4); } .leaflet-tooltip.leaflet-interactive { cursor: pointer; pointer-events: auto; } .leaflet-tooltip-top:before, .leaflet-tooltip-bottom:before, .leaflet-tooltip-left:before, .leaflet-tooltip-right:before { position: absolute; pointer-events: none; border: 6px solid transparent; background: transparent; content: ""; } .leaflet-tooltip-bottom { margin-top: 6px; } .leaflet-tooltip-top { margin-top: -6px; } .leaflet-tooltip-bottom:before, .leaflet-tooltip-top:before { left: 50%; margin-left: -6px; } .leaflet-tooltip-top:before { bottom: 0; margin-bottom: -12px; border-top-color: #fff; } .leaflet-tooltip-bottom:before { top: 0; margin-top: -12px; margin-left: -6px; border-bottom-color: #fff; } .leaflet-tooltip-left { margin-left: -6px; } .leaflet-tooltip-right { margin-left: 6px; } .leaflet-tooltip-left:before, .leaflet-tooltip-right:before { top: 50%; margin-top: -6px; } .leaflet-tooltip-left:before { right: 0; margin-right: -12px; border-left-color: #fff; } .leaflet-tooltip-right:before { left: 0; margin-left: -12px; border-right-color: #fff; } @media print { .leaflet-control { -webkit-print-color-adjust: exact; print-color-adjust: exact; } } 
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brandcard"><a href="#home" aria-label="На главную"><img src="prostor-logo.webp" width="600" height="158" alt="Простор недвижимость"></a><span class="badge" id="badge">Для агентов</span></div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <main id="app"><div class="empty">Загружаю…</div></main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+/* =====================================================================
+   Универсальный шаблон «Карта новостроек» (айдентика «Простор»).
+   Все данные — в data.json: застройщики (developers) и ЖК (projects).
+   Квартиры ЖК — в flats/<id ЖК>.json (их пишет tools/update.py по расписанию).
+   Добавлять ЖК и застройщиков — в админ-панели: адрес сайта + #admin.
+   Встраивание во вкладку: <iframe src=".../novostroyki/?embed=1#map">.
+   ===================================================================== */
+const Q = new URLSearchParams(location.search);
+const EMBED = Q.has('embed');
+if (EMBED) document.body.classList.add('embed');
+const DRAFT_KEY = 'nvs-draft';
+let D = null, FLATS = {}, LMAP = null;
+const app = document.getElementById('app');
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = v => v == null ? '—' : Math.round(v).toLocaleString('ru-RU').replace(/\s/g, ' ') + ' ₽';
+const mln = v => (v / 1e6).toFixed(1).replace('.', ',');
+const area = v => String(v).replace('.', ',') + ' м²';
+const RT = r => r === 0 ? 'Студия' : r + '-комн.';
+const safeUrl = u => /^https:\/\//i.test(u || '') || /^[\w./-]+$/.test(u || '') ? u : '';
+const telHref = t => 'tel:' + String(t).replace(/[^\d+]/g, '');
+const TR = {а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
+const slugify = s => String(s).toLowerCase().split('').map(c => TR[c] ?? c).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'jk';
+const ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 18V8l5-3v13zM8 18V3l6 3v12zM15 18V9l3 2v7z" fill="currentColor"/></svg>';
+
+const dev = id => D.developers.find(d => d.id === id) || {id, name: id, managers: [], terms: []};
+const proj = id => D.projects.find(p => p.id === id);
+const agentPct = (p, f) => { const a = dev(p.dev).agent || {}; if (!a.pct) return 0; if ((a.except || []).includes(p.id)) return 0; if (f && (a.exceptBuildings || {})[p.id] && a.exceptBuildings[p.id].includes(f.b)) return 0; return a.pct; };
+
+/* ---------- данные ---------- */
+async function loadData() {
+  let draft = null;
+  try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) {}
+  const base = await fetch('data.json', {cache: 'no-store'}).then(r => r.json());
+  D = draft && location.hash.startsWith('#admin') ? draft : (draft && Q.has('draft') ? draft : base);
+  D.brand = D.brand || {}; D.developers = D.developers || []; D.projects = D.projects || [];
+  document.getElementById('badge').textContent = D.brand.badge || 'Для агентов';
+  document.title = (D.brand.title || 'Карта новостроек') + ' · Простор';
+}
+function loadFlats(id) {
+  if (FLATS[id]) return Promise.resolve(FLATS[id]);
+  return FLATS[id] = fetch('flats/' + encodeURIComponent(id) + '.json', {cache: 'no-store'})
+    .then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(d => FLATS[id] = d ? prepFlats(d, id) : {flats: [], none: true});
+}
+function prepFlats(d, pid) {
+  const p = proj(pid);
+  (d.flats || []).forEach(f => {
+    f.final = f.promo || f.site || f.base;
+    const pct = p ? agentPct(p, f) : 0;
+    f.ag = pct ? Math.round(f.final * (1 - pct / 100)) : null;
+    f.ppm = f.a ? Math.round((f.ag || f.final) / f.a) : null;
+  });
+  return d;
+}
+const stats = d => { const L = (d && d.flats || []).filter(f => !f.bk); if (!L.length) return null;
+  return {n: L.length, bk: d.flats.length - L.length, min: Math.min(...L.map(f => f.final)), max: Math.max(...L.map(f => f.final)), del: [...new Set(L.map(f => f.d).filter(Boolean))]}; };
+
+/* ---------- навигация ---------- */
+function nav(route) {
+  const a = (h, t, on, cls = '', extra = '') => `<a href="#${h}" class="${cls}${on ? ' on' : ''}">${t}${extra}</a>`;
+  const byDev = D.developers.map(d => { const ps = D.projects.filter(p => p.dev === d.id); if (!ps.length) return '';
+    return `<span class="cap">${esc(d.name)}</span>` + ps.map(p => a('p-' + p.id, esc(p.name), route === 'p-' + p.id, 'sub', FLATS[p.id] && stats(FLATS[p.id]) ? `<i>${stats(FLATS[p.id]).n}</i>` : '')).join(''); }).join('');
+  document.getElementById('nav').innerHTML = a('home', 'Карта новостроек', route === 'home') + a('terms', 'Условия застройщиков', route === 'terms') + (byDev ? '<hr>' + byDev : '') + '<hr>' + a('admin', '⚙ Добавить ЖК', route === 'admin', 'sub');
+}
+
+/* ---------- карта ---------- */
+function mapBlock(full) {
+  return `<div class="lwrap" id="lwrap"><div id="lmap" class="lmap" aria-label="Карта новостроек"></div>
+    <button type="button" class="lfull" id="lfull">⤢ Развернуть</button><div class="lhint" id="lhint">Нажмите на ЖК, чтобы открыть его</div></div>`;
+}
+function initMap() {
+  const el = document.getElementById('lmap'); if (!el) return;
+  if (!window.L) { el.innerHTML = '<div class="empty">Карта не загрузилась. Обновите страницу.</div>'; return; }
+  if (LMAP) { LMAP.remove(); LMAP = null; }
+  LMAP = L.map(el, {scrollWheelZoom: false, zoomSnap: 0.5}).setView(D.brand.center || [55.751, 37.618], D.brand.zoom || 10);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '© участники OpenStreetMap'}).addTo(LMAP);
+  LMAP.attributionControl.setPrefix(false);
+  const pts = [];
+  D.projects.filter(p => isFinite(p.lat) && isFinite(p.lon)).forEach(p => {
+    const st = stats(FLATS[p.id]); const lbl = st ? 'от ' + mln(st.min) + ' млн' : esc(dev(p.dev).name);
+    const icon = L.divIcon({className: 'lmk', iconSize: [0, 0], html: `<div class="lpin${agentPct(p) ? ' hot' : ''}"><span class="lpb">${ICON}${lbl}</span><span class="lpl">${esc(p.name)}</span></div>`});
+    L.marker([p.lat, p.lon], {icon, title: p.name, riseOnHover: true}).addTo(LMAP).on('click', () => { if (wrapFull()) toggleFull(false); location.hash = 'p-' + p.id; });
+    pts.push([p.lat, p.lon]);
+  });
+  if (pts.length > 1) LMAP.fitBounds(pts, {padding: [60, 60], maxZoom: 13}); else if (pts.length) LMAP.setView(pts[0], 12);
+  LMAP.on('click focus', () => { LMAP.scrollWheelZoom.enable(); const h = document.getElementById('lhint'); if (h) h.hidden = true; });
+  document.getElementById('lfull').onclick = () => toggleFull(!wrapFull());
+}
+const wrapFull = () => document.getElementById('lwrap')?.classList.contains('full');
+function toggleFull(on) { const w = document.getElementById('lwrap'); if (!w) return; w.classList.toggle('full', on); document.body.classList.toggle('noscroll', on);
+  document.getElementById('lfull').textContent = on ? '✕ Свернуть' : '⤢ Развернуть'; on ? LMAP.scrollWheelZoom.enable() : LMAP.scrollWheelZoom.disable(); setTimeout(() => LMAP.invalidateSize(), 60); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && wrapFull()) toggleFull(false); });
+
+/* ---------- главная ---------- */
+let devFilter = 'all';
+function home(mapOnly) {
+  const ps = D.projects.filter(p => devFilter === 'all' || p.dev === devFilter);
+  const totals = D.projects.map(p => stats(FLATS[p.id])).filter(Boolean);
+  const nFlats = totals.reduce((s, t) => s + t.n, 0);
+  app.innerHTML = `
+  ${mapOnly ? '' : `<section class="hero">
+    <div class="card"><span class="eyebrow">${esc(D.brand.tagline || 'Ассистент по новостройкам')}</span><h1>${esc(D.brand.title || 'Карта новостроек')}</h1>
+      <p>Выберите ЖК на карте или в списке — откроется карточка проекта с квартирами, условиями и контактами застройщика.</p></div>
+    <div class="tiles"><div class="tile t-blue"><b>${D.projects.length}</b><span>ЖК на карте</span></div><div class="tile t-peach"><b>${D.developers.length}</b><span>застройщиков</span></div>
+      <div class="tile t-sky"><b>${nFlats || '—'}</b><span>квартир в продаже</span></div><div class="tile t-mint"><b>${totals.length ? mln(Math.min(...totals.map(t => t.min))) : '—'}</b><span>млн ₽ — цена от</span></div></div>
+  </section>`}
+  <section class="mapcard">${mapBlock()}
+    ${D.developers.length > 1 ? `<div class="chips"><button class="chip" data-dev="all" aria-pressed="${devFilter === 'all'}">Все застройщики</button>${D.developers.map(d => `<button class="chip" data-dev="${esc(d.id)}" aria-pressed="${devFilter === d.id}">${esc(d.name)} <i>${D.projects.filter(p => p.dev === d.id).length}</i></button>`).join('')}</div>` : ''}
+  </section>
+  ${mapOnly ? '' : D.projects.length ? `<div class="sechead"><h2>Жилые комплексы</h2><span class="fine">Нажмите на карточку, чтобы открыть ЖК</span></div>
+  <section class="pgrid">${ps.map(pcard).join('')}</section>` :
+  `<div class="empty">Пока здесь нет ни одного ЖК.<br><br><a class="btn btn-main" href="#admin">Добавить первый ЖК</a></div>`}`;
+  initMap();
+  app.querySelectorAll('[data-dev]').forEach(b => b.onclick = () => { devFilter = b.dataset.dev; home(mapOnly); });
+}
+function pcard(p) {
+  const st = stats(FLATS[p.id]), d = dev(p.dev), ph = (p.photos || [])[0];
+  return `<a class="pcard" href="#p-${esc(p.id)}"><div class="ph" style="${ph ? `background-image:url('${esc(safeUrl(ph))}')` : ''}"><span class="dev">${esc(d.name)}</span></div>
+    <div class="bd"><span class="fine">${esc(p.addr || p.city || '')}</span><h3>${esc(p.name)}</h3>
+    ${(p.metro || []).length ? `<div class="metro">${p.metro.map(m => `<span><i style="background:${esc(m[1] || '#9aa')}"></i>${esc(m[0])}</span>`).join('')}</div>` : ''}
+    <div class="kv num">${st ? `<div><small>В продаже</small><b>${st.n} кв.</b></div><div><small>Цена от</small><b>${mln(st.min)} млн ₽</b></div>` : ''}
+      ${Object.entries(p.facts || {}).slice(0, st ? 2 : 4).map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>
+    ${agentPct(p) ? `<div class="chips"><span class="tg ag">Скидка агента ${String(agentPct(p)).replace('.', ',')}%</span></div>` : ''}</div></a>`;
+}
+
+/* ---------- страница ЖК ---------- */
+const PST = {room: [], nobk: false, sort: 'final-asc', shown: 30, pid: null};
+function projectView(p) {
+  const d = dev(p.dev), fd = FLATS[p.id], st = stats(fd), gal = (p.photos || []).map(safeUrl).filter(Boolean);
+  if (PST.pid !== p.id) Object.assign(PST, {room: [], nobk: false, shown: 30, pid: p.id});
+  const facts = [...(st ? [['В продаже', st.n + ' кв.'], ['Под бронью', st.bk], ['Цена от', mln(st.min) + ' млн ₽']] : []),
+    ...(st && st.del.length && !(p.facts || {})['Сдача'] ? [['Сдача', st.del.join(', ')]] : []), ...Object.entries(p.facts || {})];
+  app.innerHTML = `
+  <div class="pjtop"><a class="btn btn-soft" href="#home">‹ Все ЖК</a>${p.site ? `<a class="btn btn-soft" href="${esc(safeUrl(p.site))}" target="_blank" rel="noopener">На сайте застройщика ↗</a>` : ''}</div>
+  <section class="pjhead">
+    <div class="gal" id="gal">${gal.length ? `<img id="gimg" src="${esc(gal[0])}" alt="${esc(p.name)}">` : '<div class="noph">Фото ЖК появятся после добавления ссылок в админ-панели</div>'}
+      ${gal.length > 1 ? `<button class="gnav l" data-g="-1" aria-label="Предыдущее фото">‹</button><button class="gnav r" data-g="1" aria-label="Следующее фото">›</button><span class="gcnt" id="gcnt">1 / ${gal.length}</span>` : ''}
+      ${gal.length ? '<button class="gfull" id="gfull">⛶ На весь экран</button>' : ''}</div>
+    <div class="card pjinfo"><span class="fine">${esc(p.addr || '')}</span><h1>${esc(p.name)}</h1>
+      <div class="metro">${(p.metro || []).map(m => `<span><i style="background:${esc(m[1] || '#9aa')}"></i>${esc(m[0])}</span>`).join('')}<span class="tg" style="background:var(--blue-soft);color:var(--blue)">${esc(d.name)}</span>${agentPct(p) ? `<span class="tg ag">Скидка агента ${String(agentPct(p)).replace('.', ',')}%</span>` : ''}</div>
+      ${facts.length ? `<div class="kv num">${facts.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
+      ${d.booking && d.booking.sum ? `<span class="fine">Бронь ${fmt(d.booking.sum)}${d.booking.days ? ' на ' + d.booking.days + ' дней' : ''}</span>` : ''}
+      ${p.about ? `<p class="about fine">${esc(p.about)}</p>` : ''}</div>
+  </section>
+  ${mgrHtml(d)}
+  ${(d.terms || []).length ? `<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Условия ${esc(d.name)}</h2><div class="tcards">${d.terms.filter(t => !t.projects || t.projects.includes(p.id)).map(t => `<div class="tcard"><b>${esc(t.title)}</b>${t.text ? `<p>${esc(t.text)}</p>` : ''}</div>`).join('')}</div></section>` : ''}
+  <div id="flist"></div>`;
+  bindGal(gal);
+  flatList(p);
+}
+function mgrHtml(d) {
+  const L = d.managers || []; if (!L.length) return '';
+  return `<section class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Менеджеры ${esc(d.name)}</h2><div class="mgrs">${L.map(m => `<div class="mg"><a class="t" href="${telHref(m.phone)}"><span class="n">${esc(m.name)}</span><span class="p num">${esc(m.phone)}</span></a><a class="call" href="${telHref(m.phone)}">📞 Позвонить</a></div>`).join('')}</div></section>`;
+}
+function bindGal(gal) {
+  if (gal.length < 1) return; let i = 0;
+  const show = k => { i = (k + gal.length) % gal.length; document.getElementById('gimg').src = gal[i]; const c = document.getElementById('gcnt'); if (c) c.textContent = (i + 1) + ' / ' + gal.length; };
+  app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => show(i + (+b.dataset.g)));
+  document.getElementById('gfull').onclick = () => viewer(gal, i);
+}
+function viewer(list, i) {
+  const ov = document.createElement('div'); ov.className = 'pv';
+  const draw = () => { ov.innerHTML = `<img src="${esc(list[i])}" alt=""><button class="x" aria-label="Закрыть">✕</button>${list.length > 1 ? '<button class="l" aria-label="Назад">‹</button><button class="r" aria-label="Вперёд">›</button>' : ''}`;
+    ov.querySelector('.x').onclick = close; const l = ov.querySelector('.l'); if (l) { l.onclick = () => { i = (i - 1 + list.length) % list.length; draw(); }; ov.querySelector('.r').onclick = () => { i = (i + 1) % list.length; draw(); }; } };
+  const key = e => { if (e.key === 'Escape') close(); };
+  function close() { ov.remove(); document.removeEventListener('keydown', key); document.body.classList.remove('noscroll'); }
+  ov.addEventListener('click', e => { if (e.target === ov) close(); }); document.addEventListener('keydown', key); document.body.classList.add('noscroll'); draw(); document.body.appendChild(ov);
+}
+function flatList(p) {
+  const box = document.getElementById('flist'), fd = FLATS[p.id];
+  if (!fd || fd.none || !fd.flats.length) { box.innerHTML = `<div class="empty">Квартиры этого ЖК пока не подключены.${p.site ? ` Смотрите наличие <a href="${esc(safeUrl(p.site))}" target="_blank" rel="noopener">на сайте застройщика ↗</a>.` : ''}</div>`; return; }
+  const L = fd.flats, rooms = [0, 1, 2, 3, 4].map(r => [r, L.filter(f => Math.min(f.r, 4) === r).length]).filter(x => x[1]);
+  let list = L.filter(f => (!PST.room.length || PST.room.includes(Math.min(f.r, 4))) && (!PST.nobk || !f.bk));
+  const [k, dir] = PST.sort.split('-'); list.sort((a, b) => (a.bk ? 1 : 0) - (b.bk ? 1 : 0) || (dir === 'asc' ? 1 : -1) * ((a[k] || 0) - (b[k] || 0)));
+  box.innerHTML = `<div class="sechead" style="margin-bottom:12px"><h2>Квартиры</h2><span class="fine">Цены с сайта застройщика${fd.updated ? ' на ' + esc(fd.updated) : ''}</span></div>
+  <div class="filters" style="margin-bottom:12px"><button class="chip" data-r="all" aria-pressed="${!PST.room.length}">Все <i>${L.length}</i></button>
+    ${rooms.map(([r, n]) => `<button class="chip" data-r="${r}" aria-pressed="${PST.room.includes(r)}">${r === 0 ? 'Студии' : r === 4 ? '4+' : r + '-комн.'} <i>${n}</i></button>`).join('')}
+    <button class="chip" data-nobk aria-pressed="${PST.nobk}">Без брони</button>
+    <select class="sel" id="fsort" aria-label="Сортировка" style="margin-left:auto"><option value="final-asc">Сначала дешевле</option><option value="final-desc">Сначала дороже</option><option value="a-asc">Площадь меньше</option><option value="a-desc">Площадь больше</option><option value="ppm-asc">Дешевле за м²</option></select></div>
+  <p class="fine" style="margin:0 4px 12px">Найдено <b>${list.length}</b> из ${L.length}</p>
+  ${list.length ? `<section class="grid">${list.slice(0, PST.shown).map(f => fcard(p, f)).join('')}</section>` : '<div class="empty">Нет квартир под эти фильтры.</div>'}
+  ${list.length > PST.shown ? `<div style="text-align:center;margin-top:14px"><button class="btn btn-main" id="more">Показать ещё</button></div>` : ''}`;
+  box.querySelector('#fsort').value = PST.sort;
+  box.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const v = b.dataset.r; if (v === 'all') PST.room = []; else { const r = +v; PST.room = PST.room.includes(r) ? PST.room.filter(x => x !== r) : [...PST.room, r]; if (PST.room.length === rooms.length) PST.room = []; } PST.shown = 30; flatList(p); });
+  box.querySelector('[data-nobk]').onclick = () => { PST.nobk = !PST.nobk; flatList(p); };
+  box.querySelector('#fsort').onchange = e => { PST.sort = e.target.value; flatList(p); };
+  const m = box.querySelector('#more'); if (m) m.onclick = () => { PST.shown += 30; flatList(p); };
+}
+function fcard(p, f) {
+  return `<a class="fcard${f.ag && !f.bk ? ' ag' : ''}" href="#kv-${esc(p.id)}-${esc(f.id)}">
+    <div class="plan">${f.img ? `<img src="${esc(safeUrl(f.img))}" alt="Планировка" loading="lazy">` : '<span class="fine">Планировка на сайте застройщика</span>'}
+      <div class="badges"><span class="bd1">${RT(f.r)}</span>${f.b ? `<span class="bd2">${esc(f.b)}${f.fl ? ' · этаж ' + f.fl : ''}</span>` : ''}</div>
+      ${f.bk ? '<span class="stamp bk">Бронь</span>' : f.ag ? '<span class="stamp">Акция</span>' : ''}</div>
+    <div class="fbody"><h3>${RT(f.r)}, ${area(f.a)}</h3>
+      <div class="pl"><span>${f.d ? 'Сдача ' + esc(f.d.replace(' квартал', ' кв.')) : ''}</span><span>${f.ppm ? fmt(f.ppm) + '/м²' : ''}</span></div>
+      ${f.base && f.base > f.final ? `<div class="pl"><span>Базовая цена</span><b><s>${fmt(f.base)}</s></b></div>` : ''}
+      <div class="big"><small>${f.promo ? 'Цена по акции' + (f.pd ? ' до ' + esc(f.pd.split('-').reverse().join('.')) : '') : 'Цена на сайте'}</small><b class="num">${fmt(f.final)}</b></div>
+      ${f.ag ? `<div class="agbox"><span>Со скидкой агента ${String(agentPct(p, f)).replace('.', ',')}%</span><b class="num">${fmt(f.ag)}</b></div>` : ''}</div></a>`;
+}
+
+/* ---------- квартира ---------- */
+function flatView(p, f) {
+  const d = dev(p.dev);
+  app.innerHTML = `<div class="pjtop"><a class="btn btn-soft" href="#p-${esc(p.id)}">‹ Все квартиры ${esc(p.name)}</a>${f.url ? `<a class="btn btn-soft" href="${esc(safeUrl(f.url))}" target="_blank" rel="noopener">Квартира на сайте застройщика ↗</a>` : ''}</div>
+  <section class="fpage">
+    <div class="card"><div class="plan">${f.img ? `<img src="${esc(safeUrl(f.img))}" alt="Планировка">` : '<span class="fine">Планировка на сайте застройщика</span>'}
+      <div class="badges"><span class="bd1">${RT(f.r)}</span></div>${f.bk ? '<span class="stamp bk">Бронь</span>' : f.ag ? '<span class="stamp">Акция</span>' : ''}</div></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:14px"><span class="eyebrow">${esc(p.name)}${f.b ? ' · ' + esc(f.b) : ''}${f.s ? ', секция ' + esc(f.s) : ''}</span>
+      <h1>${RT(f.r)}, ${area(f.a)}</h1>
+      ${f.bk ? '<div class="agbox" style="background:var(--surface);border-color:var(--line);color:var(--ink)">Квартира забронирована на сайте застройщика</div>' : ''}
+      <div class="kv num">${f.fl ? `<div><small>Этаж</small><b>${f.fl}${f.ff ? ' из ' + f.ff : ''}</b></div>` : ''}${f.d ? `<div><small>Сдача</small><b>${esc(f.d)}</b></div>` : ''}${f.ppm ? `<div><small>За м²</small><b>${fmt(f.ppm)}</b></div>` : ''}${(f.tags || []).length ? `<div><small>Особенности</small><b>${esc(f.tags.slice(0, 2).join(', '))}</b></div>` : ''}</div>
+      ${d.booking && d.booking.sum ? `<div class="pl"><span>Стоимость брони${d.booking.days ? ' · ' + d.booking.days + ' дней' : ''}</span><b>${fmt(d.booking.sum)}</b></div>` : ''}
+      ${f.base && f.base > f.final ? `<div class="pl"><span>Базовая цена сайта</span><b><s>${fmt(f.base)}</s></b></div>` : ''}
+      <div class="big"><small>${f.promo ? 'Цена по акции' : 'Цена на сайте'}</small><b class="num" style="font-size:34px">${fmt(f.final)}</b></div>
+      ${f.ag ? `<div class="agbox"><span>Цена со скидкой агента ${String(agentPct(p, f)).replace('.', ',')}%</span><b class="num">${fmt(f.ag)}</b></div>` : ''}</div>
+  </section>${mgrHtml(d)}`;
+}
+
+/* ---------- условия ---------- */
+function termsView() {
+  app.innerHTML = `<section class="card"><span class="eyebrow">Условия реализации</span><h1>Условия застройщиков</h1><p class="fine" style="margin:8px 0 0">Формы оплаты, скидки и бронь по каждому застройщику.</p></section>
+  ${D.developers.length ? D.developers.map(d => `<section class="card" style="display:flex;flex-direction:column;gap:12px"><div class="sechead" style="padding:0"><h2>${esc(d.name)}</h2>${d.site ? `<a class="btn btn-soft" style="margin-left:auto" href="${esc(safeUrl(d.site))}" target="_blank" rel="noopener">Сайт застройщика ↗</a>` : ''}</div>
+    <div class="chips">${d.booking && d.booking.sum ? `<span class="tg" style="background:var(--blue-soft);color:var(--blue)">Бронь ${fmt(d.booking.sum)}${d.booking.days ? ' · ' + d.booking.days + ' дней' : ''}</span>` : ''}${d.agent && d.agent.pct ? `<span class="tg ag">Скидка агента ${String(d.agent.pct).replace('.', ',')}%${d.agent.note ? ' · ' + esc(d.agent.note) : ''}</span>` : ''}</div>
+    ${(d.terms || []).length ? `<div class="tcards">${d.terms.map(t => `<div class="tcard"><b>${esc(t.title)}</b>${t.text ? `<p>${esc(t.text)}</p>` : ''}</div>`).join('')}</div>` : '<p class="fine" style="margin:0">Условия ещё не добавлены.</p>'}
+  </section>`).join('') : '<div class="empty">Застройщики ещё не добавлены. <a href="#admin">Добавить</a></div>'}`;
+}
+
+/* ---------- админ-панель ---------- */
+let AED = {dev: null, proj: null}, AMAP = null, AMARK = null;
+const saveDraft = () => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(D)); } catch (e) {} };
+const lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
+function adminView() {
+  const de = AED.dev ? dev(AED.dev) : {}, pe = AED.proj ? proj(AED.proj) : {};
+  const base = location.href.split('#')[0].split('?')[0];
+  app.innerHTML = `
+  <section class="card" style="display:flex;flex-direction:column;gap:10px"><span class="eyebrow">Админ-панель</span><h1>Добавление застройщиков и ЖК</h1>
+    <div class="note"><b>Как это работает.</b> Изменения сразу видны здесь, в черновике этого браузера. Чтобы их увидели все, нажмите «Скачать data.json» и загрузите файл в папку <b>novostroyki</b> репозитория на GitHub (Add file → Upload files, с заменой). Через 1–2 минуты сайт обновится.</div>
+    <div class="btns"><button class="btn btn-main" id="dl">Скачать data.json</button><button class="btn btn-soft" id="cp">Скопировать JSON</button><button class="btn btn-red" id="rs">Сбросить черновик</button><span class="fine" id="amsg"></span></div>
+  </section>
+  <section class="adm">
+    <div class="card form" id="fdev"><h2>${AED.dev ? 'Редактировать застройщика' : 'Новый застройщик'}</h2>
+      <label>Название<input id="d-name" value="${esc(de.name || '')}" placeholder="Например, ЛСР"></label>
+      <div class="row2"><label>Сайт<input id="d-site" value="${esc(de.site || '')}" placeholder="https://..."></label><label>Цвет<input id="d-color" type="color" value="${esc(de.color || '#1879d4')}"></label></div>
+      <div class="row2"><label>Бронь, ₽<input id="d-bsum" type="number" value="${esc((de.booking || {}).sum || '')}"></label><label>Срок брони, дней<input id="d-bdays" type="number" value="${esc((de.booking || {}).days || '')}"></label></div>
+      <div class="row2"><label>Скидка агента, %<input id="d-ag" type="number" step="0.5" value="${esc((de.agent || {}).pct || '')}"></label><label>Пояснение к скидке<input id="d-agnote" value="${esc((de.agent || {}).note || '')}"></label></div>
+      <label>Менеджеры (каждый с новой строки: Имя; телефон)<textarea id="d-mgr" placeholder="Иванов Иван; +7 925 000-00-00">${esc((de.managers || []).map(m => m.name + '; ' + m.phone).join('\n'))}</textarea></label>
+      <label>Условия (каждое с новой строки: Заголовок | текст)<textarea id="d-terms" placeholder="Семейная ипотека 6% | на весь срок, ПВ 20%">${esc((de.terms || []).map(t => t.title + (t.text ? ' | ' + t.text : '')).join('\n'))}</textarea></label>
+      <div class="btns"><button class="btn btn-blue" id="d-save">${AED.dev ? 'Сохранить' : 'Добавить застройщика'}</button>${AED.dev ? '<button class="btn btn-soft" id="d-cancel">Отмена</button>' : ''}</div>
+      <h3 style="margin-top:8px">Застройщики</h3><div class="alist">${D.developers.map(d => `<div class="aitem"><span>${esc(d.name)} <span class="fine">· ${D.projects.filter(p => p.dev === d.id).length} ЖК</span></span><span class="btns"><button class="btn btn-soft" data-ed="${esc(d.id)}">Изменить</button><button class="btn btn-red" data-dd="${esc(d.id)}">Удалить</button></span></div>`).join('') || '<span class="fine">Пока нет</span>'}</div>
+    </div>
+    <div class="card form" id="fproj"><h2>${AED.proj ? 'Редактировать ЖК' : 'Новый ЖК'}</h2>
+      <label>Название ЖК<input id="p-name" value="${esc(pe.name || '')}" placeholder="Например, Квартал «Метроном»"></label>
+      <div class="row2"><label>Застройщик<select id="p-dev">${D.developers.map(d => `<option value="${esc(d.id)}"${pe.dev === d.id ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label><label>Город<input id="p-city" value="${esc(pe.city || '')}" placeholder="Москва"></label></div>
+      <label>Адрес<span style="display:flex;gap:6px"><input id="p-addr" value="${esc(pe.addr || '')}" placeholder="Москва, ул. ..."><button type="button" class="btn btn-soft" id="p-geo">Найти</button></span></label>
+      <div class="amap" id="amap"></div><span class="fine">Нажмите на карту, чтобы поставить точку ЖК, или найдите адрес.</span>
+      <div class="row2"><label>Широта<input id="p-lat" value="${esc(pe.lat ?? '')}"></label><label>Долгота<input id="p-lon" value="${esc(pe.lon ?? '')}"></label></div>
+      <label>Метро (каждое с новой строки: Станция; #цвет)<textarea id="p-metro" placeholder="Нижегородская; #57C9FA">${esc((pe.metro || []).map(m => m[0] + (m[1] ? '; ' + m[1] : '')).join('\n'))}</textarea></label>
+      <label>Страница ЖК на сайте застройщика<input id="p-site" value="${esc(pe.site || '')}" placeholder="https://..."></label>
+      <label>Фото (ссылки, каждая с новой строки)<textarea id="p-photos">${esc((pe.photos || []).join('\n'))}</textarea></label>
+      <label>Факты (каждый с новой строки: Название: значение)<textarea id="p-facts" placeholder="Сдача: 4 кв. 2027&#10;Потолки: 3 м">${esc(Object.entries(pe.facts || {}).map(([k, v]) => k + ': ' + v).join('\n'))}</textarea></label>
+      <label>Описание<textarea id="p-about">${esc(pe.about || '')}</textarea></label>
+      <div class="row2"><label>Подтяжка квартир<select id="p-src"><option value="">Нет (только карточка ЖК)</option><option value="brusnika"${(pe.source || {}).type === 'brusnika' ? ' selected' : ''}>Сайт Брусники (автоматически)</option></select></label>
+        <label>Код ЖК на сайте (из адреса страницы)<input id="p-slug" value="${esc((pe.source || {}).slug || '')}" placeholder="izdanie"></label></div>
+      <span class="fine">Для Брусники код — последняя часть адреса: moskva.brusnika.ru/projects/<b>izdanie</b>/. Город берётся из адреса страницы ЖК.</span>
+      <div class="btns"><button class="btn btn-blue" id="p-save">${AED.proj ? 'Сохранить' : 'Добавить ЖК'}</button>${AED.proj ? '<button class="btn btn-soft" id="p-cancel">Отмена</button>' : ''}</div>
+      <h3 style="margin-top:8px">ЖК</h3><div class="alist">${D.projects.map(p => `<div class="aitem"><span>${esc(p.name)} <span class="fine">· ${esc(dev(p.dev).name)}</span></span><span class="btns"><button class="btn btn-soft" data-ep="${esc(p.id)}">Изменить</button><button class="btn btn-red" data-dp="${esc(p.id)}">Удалить</button></span></div>`).join('') || '<span class="fine">Пока нет</span>'}</div>
+    </div>
+  </section>
+  <section class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Встраивание во вкладку «Ассистент по новостройкам»</h2>
+    <p class="fine" style="margin:0">Только карта (при нажатии на ЖК открывается его страница):</p><div class="code">&lt;iframe src="${esc(base)}?embed=1#map" style="width:100%;height:760px;border:0;border-radius:26px" loading="lazy"&gt;&lt;/iframe&gt;</div>
+    <p class="fine" style="margin:0">Весь сайт без бокового меню:</p><div class="code">&lt;iframe src="${esc(base)}?embed=1#home" style="width:100%;height:1200px;border:0" loading="lazy"&gt;&lt;/iframe&gt;</div>
+    <p class="fine" style="margin:0">Сразу на конкретный ЖК: добавьте в конец <b>#p-код_ЖК</b>, например <b>${esc(base)}?embed=1#p-${esc((D.projects[0] || {}).id || 'kod')}</b></p>
+  </section>`;
+  bindAdmin(pe);
+}
+function bindAdmin(pe) {
+  const $ = id => document.getElementById(id), msg = t => { $('amsg').textContent = t; setTimeout(() => { if ($('amsg')) $('amsg').textContent = ''; }, 3000); };
+  const json = () => JSON.stringify(D, null, 2);
+  $('dl').onclick = () => { const u = URL.createObjectURL(new Blob([json()], {type: 'application/json'})); const a = document.createElement('a'); a.href = u; a.download = 'data.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); msg('Файл скачан'); };
+  $('cp').onclick = () => { try { navigator.clipboard.writeText(json()).then(() => msg('Скопировано'), () => msg('Не удалось скопировать')); } catch (e) { msg('Не удалось скопировать'); } };
+  $('rs').onclick = async () => { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} await loadData(); AED = {dev: null, proj: null}; adminView(); msg('Черновик сброшен'); };
+  $('d-save').onclick = () => {
+    const name = $('d-name').value.trim(); if (!name) return msg('Укажите название застройщика');
+    const id = AED.dev || uniq(slugify(name), D.developers.map(d => d.id));
+    const obj = {id, name, site: $('d-site').value.trim(), color: $('d-color').value,
+      booking: {sum: +$('d-bsum').value || 0, days: +$('d-bdays').value || 0}, agent: Object.assign({}, (dev(id) || {}).agent, {pct: +$('d-ag').value || 0, note: $('d-agnote').value.trim()}),
+      managers: lines($('d-mgr').value).map(l => { const [n, ...t] = l.split(';'); return {name: n.trim(), phone: t.join(';').trim()}; }),
+      terms: lines($('d-terms').value).map(l => { const [t, ...x] = l.split('|'); return {title: t.trim(), text: x.join('|').trim()}; })};
+    const i = D.developers.findIndex(d => d.id === id); if (i >= 0) D.developers[i] = obj; else D.developers.push(obj);
+    AED.dev = null; saveDraft(); adminView(); msg('Застройщик сохранён');
+  };
+  const dc = $('d-cancel'); if (dc) dc.onclick = () => { AED.dev = null; adminView(); };
+  app.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { AED.dev = b.dataset.ed; adminView(); $('fdev').scrollIntoView({block: 'start'}); });
+  app.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => { const id = b.dataset.dd; if (D.projects.some(p => p.dev === id)) return msg('Сначала удалите или перенесите ЖК этого застройщика'); if (b.dataset.sure) { D.developers = D.developers.filter(d => d.id !== id); saveDraft(); adminView(); } else { b.dataset.sure = 1; b.textContent = 'Точно удалить?'; } });
+  // мини-карта
+  if (window.L) {
+    if (AMAP) { AMAP.remove(); AMAP = null; }
+    const lat = parseFloat($('p-lat').value), lon = parseFloat($('p-lon').value);
+    AMAP = L.map('amap').setView(isFinite(lat) ? [lat, lon] : (D.brand.center || [55.751, 37.618]), isFinite(lat) ? 14 : 10);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '© OpenStreetMap'}).addTo(AMAP);
+    const put = (a, o) => { $('p-lat').value = (+a).toFixed(6); $('p-lon').value = (+o).toFixed(6); if (AMARK) AMARK.setLatLng([a, o]); else AMARK = L.marker([a, o]).addTo(AMAP); };
+    AMARK = null; if (isFinite(lat)) put(lat, lon);
+    AMAP.on('click', e => put(e.latlng.lat, e.latlng.lng));
+    $('p-geo').onclick = () => { const q = $('p-addr').value.trim(); if (!q) return msg('Введите адрес');
+      fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=ru&q=' + encodeURIComponent(q)).then(r => r.json()).then(r => { if (!r[0]) return msg('Адрес не найден — поставьте точку на карте'); put(r[0].lat, r[0].lon); AMAP.setView([r[0].lat, r[0].lon], 15); }).catch(() => msg('Поиск недоступен — поставьте точку на карте')); };
+  }
+  $('p-save').onclick = () => {
+    const name = $('p-name').value.trim(); if (!name) return msg('Укажите название ЖК');
+    if (!D.developers.length) return msg('Сначала добавьте застройщика');
+    const id = AED.proj || uniq(slugify(name), D.projects.map(p => p.id));
+    const site = $('p-site').value.trim(), src = $('p-src').value;
+    let host = ''; try { host = site ? new URL(site).host : ''; } catch (e) {}
+    const facts = {}; lines($('p-facts').value).forEach(l => { const i = l.indexOf(':'); if (i > 0) facts[l.slice(0, i).trim()] = l.slice(i + 1).trim(); });
+    const obj = {id, dev: $('p-dev').value, name, city: $('p-city').value.trim(), addr: $('p-addr').value.trim(),
+      lat: parseFloat($('p-lat').value), lon: parseFloat($('p-lon').value),
+      metro: lines($('p-metro').value).map(l => l.split(';').map(x => x.trim())), site,
+      photos: lines($('p-photos').value), facts, about: $('p-about').value.trim(),
+      source: src ? {type: src, host: host || 'moskva.brusnika.ru', slug: $('p-slug').value.trim() || (site.match(/projects\/([^/]+)/) || [])[1] || ''} : null};
+    if (!isFinite(obj.lat) || !isFinite(obj.lon)) return msg('Поставьте точку ЖК на карте');
+    const i = D.projects.findIndex(p => p.id === id); if (i >= 0) D.projects[i] = obj; else D.projects.push(obj);
+    AED.proj = null; saveDraft(); adminView(); msg('ЖК сохранён');
+  };
+  const pc = $('p-cancel'); if (pc) pc.onclick = () => { AED.proj = null; adminView(); };
+  app.querySelectorAll('[data-ep]').forEach(b => b.onclick = () => { AED.proj = b.dataset.ep; adminView(); $('fproj').scrollIntoView({block: 'start'}); });
+  app.querySelectorAll('[data-dp]').forEach(b => b.onclick = () => { if (b.dataset.sure) { D.projects = D.projects.filter(p => p.id !== b.dataset.dp); saveDraft(); adminView(); } else { b.dataset.sure = 1; b.textContent = 'Точно удалить?'; } });
+}
+const uniq = (id, used) => { let x = id, n = 2; while (used.includes(x)) x = id + '-' + n++; return x; };
+
+/* ---------- маршруты ---------- */
+async function render() {
+  const h = location.hash.slice(1) || (EMBED ? 'map' : 'home');
+  let route = h;
+  const kv = h.match(/^kv-(.+)-(\d+)$/), pr = h.match(/^p-(.+)$/);
+  if (kv && proj(kv[1])) { const p = proj(kv[1]); await loadFlats(p.id); const f = (FLATS[p.id].flats || []).find(x => String(x.id) === kv[2]); if (f) flatView(p, f); else projectView(p); route = 'p-' + p.id; }
+  else if (pr && proj(pr[1])) { const p = proj(pr[1]); await loadFlats(p.id); projectView(p); }
+  else if (h === 'terms') termsView();
+  else if (h === 'admin') adminView();
+  else if (h === 'map') { route = 'home'; home(true); }
+  else { route = 'home'; home(false); }
+  nav(route); scrollTo(0, 0);
+}
+document.addEventListener('click', e => { const a = e.target.closest('a[href="#home"]'); if (a && (location.hash === '#home' || location.hash === '')) { e.preventDefault(); render(); } });
+(async () => {
+  try { await loadData(); } catch (e) { app.innerHTML = '<div class="empty">Не удалось загрузить data.json. Проверьте, что файл лежит рядом с index.html.</div>'; return; }
+  await Promise.all(D.projects.map(p => loadFlats(p.id)));
+  addEventListener('hashchange', () => render()); render();
+})();
+</script>
+</body>
+</html>

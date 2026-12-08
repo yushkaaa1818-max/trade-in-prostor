@@ -1,0 +1,40 @@
+{
+  "brand": {
+    "title": "Карта новостроек",
+    "tagline": "Ассистент по новостройкам",
+    "badge": "Для агентов",
+    "center": [55.751, 37.618],
+    "zoom": 10
+  },
+  "developers": [
+    {
+      "id": "brusnika",
+      "name": "Брусника",
+      "site": "https://moskva.brusnika.ru/",
+      "color": "#d6153c",
+      "booking": { "sum": 50000, "days": 10 },
+      "agent": { "pct": 0, "note": "" },
+      "managers": [],
+      "terms": [
+        { "title": "Все формы оплаты без удорожания", "text": "От скидочной цены сайта застройщика." }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "primer-izdanie",
+      "dev": "brusnika",
+      "name": "Квартал «Издание» (пример)",
+      "city": "Москва",
+      "addr": "Москва, Перовское шоссе",
+      "lat": 55.736973,
+      "lon": 37.748086,
+      "metro": [["Нижегородская", "#57C9FA"], ["Чухлинка", "#40B280"]],
+      "site": "https://moskva.brusnika.ru/projects/izdanie/",
+      "photos": [],
+      "facts": { "Сдача": "3 кв. 2027, 4 кв. 2030", "Потолки": "2,98 м", "Этажность": "29–43" },
+      "about": "Пример карточки ЖК. Удалите или замените его в админ-панели (#admin).",
+      "source": { "type": "brusnika", "host": "moskva.brusnika.ru", "slug": "izdanie" }
+    }
+  ]
+}
