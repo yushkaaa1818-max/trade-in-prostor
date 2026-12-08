@@ -819,7 +819,7 @@ function pcard(p){
 }
 
 /* ---------- PROJECT LIST ---------- */
-const state = {room:'all', bld:'all', sort:'final-asc', promo:false, nobk:false, shown:30};
+const state = {room:[], bld:'all', sort:'final-asc', promo:false, nobk:false, shown:30};
 let curSlug=null;
 function bldLabel(slug,b,L){
   const d=[...new Set(L.filter(f=>f.b===b).map(f=>f.d))].join(', ').replace(/ квартал/g,' кв.');
@@ -920,11 +920,11 @@ function openGal(list,i){
 }
 function projectView(slug){
   const p=BY_SLUG[slug]; const L=flatsOf(slug); const st=stats(L);
-  if(curSlug!==slug){Object.assign(state,{room:'all',bld:'all',promo:false,shown:30}); curSlug=slug;}
+  if(curSlug!==slug){Object.assign(state,{room:[],bld:'all',promo:false,shown:30}); curSlug=slug;}
   const blds=[...new Set(L.map(f=>f.b))].sort((a,b)=>parseInt(a.replace(/\D/g,''))-parseInt(b.replace(/\D/g,'')));
-  let list=L.filter(f=>(state.room==='all'||(state.room==='4'?f.r>=4:f.r===+state.room))&&(state.bld==='all'||f.b===state.bld)&&(!state.promo||f.promo)&&(!state.nobk||!f.bk));
+  let list=L.filter(f=>(!state.room.length||state.room.includes(String(Math.min(f.r,4))))&&(state.bld==='all'||f.b===state.bld)&&(!state.promo||f.promo)&&(!state.nobk||!f.bk));
   const [k,dir]=state.sort.split('-'); list.sort((a,b)=>(dir==='asc'?1:-1)*(a[k]-b[k])||a.final-b.final);
-  const chip=(key,val,label,count)=>`<button class="chip" data-k="${key}" data-v="${val}" aria-pressed="${String(state[key])===String(val)}">${label}${count!=null?` <i>${count}</i>`:''}</button>`;
+  const chip=(key,val,label,count)=>`<button class="chip" data-k="${key}" data-v="${val}" aria-pressed="${key==='room'?(val==='all'?!state.room.length:state.room.includes(String(val))):String(state[key])===String(val)}">${label}${count!=null?` <i>${count}</i>`:''}</button>`;
   const terms=[]; T.forEach(s=>s.cards.forEach(c=>{if(c.p.includes(slug)) terms.push(s.sec)}));
   app.innerHTML = `
   ${projHead(slug,p,L,st,blds,terms)}
@@ -947,7 +947,7 @@ function projectView(slug){
   ${list.length>state.shown?`<button class="btn btn-main more" id="more">Показать ещё ${Math.min(30,list.length-state.shown)} из ${list.length-state.shown}</button>`:''}
   <p class="foot">Цены и наличие — с сайта moskva.brusnika.ru на ${DATE}. Перед бронью сверяйте у застройщика.</p>`;
   app.querySelector('#sort').value=state.sort;
-  app.querySelectorAll('.chip[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k; if(k==='promo') state.promo=!state.promo; else if(k==='nobk') state.nobk=!state.nobk; else state[k]=b.dataset.v; state.shown=30; projectView(slug);});
+  app.querySelectorAll('.chip[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k; if(k==='promo') state.promo=!state.promo; else if(k==='nobk') state.nobk=!state.nobk; else if(k==='room'){const v=b.dataset.v; if(v==='all') state.room=[]; else { state.room=state.room.includes(v)?state.room.filter(x=>x!==v):[...state.room,v]; if(state.room.length===st.rooms.length) state.room=[]; } } else state[k]=b.dataset.v; state.shown=30; projectView(slug);});
   app.querySelector('#sort').onchange=e=>{state.sort=e.target.value;projectView(slug)};
   bindHead(slug);
   const m=app.querySelector('#more'); if(m) m.onclick=()=>{const y=scrollY; state.shown+=30; projectView(slug); scrollTo(0,y)};
