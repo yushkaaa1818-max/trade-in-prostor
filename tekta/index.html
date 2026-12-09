@@ -186,6 +186,10 @@ body.noscroll{overflow:hidden}
 .calc h4{margin:0;font-family:var(--display);font-weight:400;font-size:20px}
 .calc .tkv{font-size:14.5px}
 .calc .tkv dd{white-space:nowrap}
+.calc.off{opacity:.35}
+.psel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:4px}
+.psel .chip[aria-pressed="false"]{background:var(--surface);color:var(--muted)}
+.pdfdoc .calc .split span{padding:0 4px}
 .calc .split span{white-space:nowrap;overflow:hidden;padding:0 6px}
 .cbig{background:var(--card);border-radius:16px;padding:10px 14px}
 .cbig small{display:block;color:var(--muted);font-size:13px}
@@ -562,52 +566,52 @@ const vat=x=>Math.round(x*22/122); /* НДС 22%, входящий в платё
 const ann=(L,ratePct,months)=>{const r=ratePct/1200; return r? L*r/(1-Math.pow(1+r,-months)) : L/months;};
 const T = [
  {sec:"Субсидированная ипотека", sub:"Совкомбанк · все жилые проекты, кроме коммерции AIR · от базовой цены сайта", hi:"4,4%", cards:[
-   {p:ALL, title:"Субсидированная ставка 4,4% — без удорожания", h:"ПВ 20,1% · 4,4% на 18 мес.", big:"Платёж в льготный период", who:"Ипотека · Совкомбанк",
+   {p:ALL, title:"Ставка 4,4% на 18 месяцев для всех", name:"Ставка 4,4% на 18 мес. для всех", h:"ПВ 20,1% · 4,4% на 18 мес.", big:"Платёж в льготный период", who:"Ипотека · Совкомбанк",
     kv:[["Банк","Совкомбанк"],["Ставка","4,4% — для всех, даже без детей"],["Льготный период","18 месяцев"],["Первоначальный взнос","от 20,1%"]],
     note:"Подробный расчёт — на встрече.",
     calc:P=>{const pv=Math.round(P*0.201), L=P-pv; return [["Первоначальный взнос 20,1%",fmt(pv)],["Сумма кредита",fmt(L)],["Платёж в льготный период, 4,4%",fmt(ann(L,4.4,360))]];}}
  ]},
  {sec:"Рассрочка и отсрочка", sub:"От базовой цены сайта · ЭРА, TWELVE, Пыжёвский, AIR (в AIR есть и отсрочка)", hi:"ПВ от 20%", cards:[
-   {p:["era"], q:ERA1, title:"ЭРА, 1 очередь · Рассрочка длинная", h:"ПВ 30% · до 30.03.2028", big:"Ежемесячный платёж", who:"Рассрочка · длинная",
+   {p:["era"], q:ERA1, title:"ЭРА, 1 очередь · Рассрочка до 03.2028", name:"Рассрочка до 03.2028", h:"ПВ 30% · до 30.03.2028", big:"Ежемесячный платёж", who:"Рассрочка · длинная",
     kv:[["Первоначальный взнос","от 30%"],["Срок","до 30.03.2028"],["Ежемесячный платёж","250 000 ₽"],["Для квартир до 50 м²","150 000 ₽ в месяц"]],
     sched:[["до 30.06.2027 · промежуточный","20%"],["до 30.12.2027 · промежуточный","30%"],["30.03.2028 · остаток",""]],
     calc:(P,f)=>{const small=f.a<=50; return [["Первоначальный взнос 30%",fmt(Math.round(P*0.3))],["Ежемесячный платёж"+(small?" (до 50 м²)":""),fmt(small?150000:250000)]];}},
-   {p:["era"], q:ERA2, only:f=>f.a<50, title:"ЭРА, 2 очередь · Рассрочка до 49,9 м²", h:"ПВ 30% · до 28.02.2029", big:"Ежемесячный платёж", who:"Рассрочка · квартиры до 49,9 м²",
+   {p:["era"], q:ERA2, only:f=>f.a<50, title:"ЭРА, 2 очередь · Рассрочка до 2029 (до 49,9 м²)", name:"Рассрочка до 2029 · до 49,9 м²", h:"ПВ 30% · до 28.02.2029", big:"Ежемесячный платёж", who:"Рассрочка · квартиры до 49,9 м²",
     kv:[["Первоначальный взнос","от 30%"],["Срок","до 28.02.2029"],["Ежемесячный платёж","150 000 ₽"]],
     sched:ERA2_SCHED, calc:P=>[["Первоначальный взнос 30%",fmt(Math.round(P*0.3))],["Ежемесячный платёж","150 000 ₽"]]},
-   {p:["era"], q:ERA2, only:f=>f.a>=50, title:"ЭРА, 2 очередь · Рассрочка от 50 м²", h:"ПВ 30% · до 28.02.2029", big:"Ежемесячный платёж", who:"Рассрочка · квартиры от 50 м²",
+   {p:["era"], q:ERA2, only:f=>f.a>=50, title:"ЭРА, 2 очередь · Рассрочка до 2029 (от 50 м²)", name:"Рассрочка до 2029 · от 50 м²", h:"ПВ 30% · до 28.02.2029", big:"Ежемесячный платёж", who:"Рассрочка · квартиры от 50 м²",
     kv:[["Первоначальный взнос","от 30%"],["Срок","до 28.02.2029"],["Ежемесячный платёж","250 000 ₽"]],
     sched:ERA2_SCHED, calc:P=>[["Первоначальный взнос 30%",fmt(Math.round(P*0.3))],["Ежемесячный платёж","250 000 ₽"]]},
-   {p:["era"], q:ERA2, only:f=>f.b==='Корпус 6'&&f.rl==='4Е', title:"ЭРА, корпус 6 · Уникальные условия на 4Е в декабре", h:"ПВ 20% · только в декабре", big:"Ежемесячный платёж", who:"Рассрочка · лоты 4Е, корпус 6",
+   {p:["era"], q:ERA2, only:f=>f.b==='Корпус 6'&&f.rl==='4Е', title:"ЭРА, корпус 6 · Рассрочка 4Е, декабрь", name:"Рассрочка 4Е · декабрь", h:"ПВ 20% · только в декабре", big:"Ежемесячный платёж", who:"Рассрочка · лоты 4Е, корпус 6",
     kv:[["Лоты","формат 4Е, корпус 6"],["Первоначальный взнос","от 20%"],["Ежемесячный платёж","200 000 ₽"],["Действует","в декабре"]],
     note:"Подробности — на встрече с персональным менеджером.",
     calc:P=>[["Первоначальный взнос 20%",fmt(Math.round(P*0.2))],["Ежемесячный платёж","200 000 ₽"]]},
-   {p:["twelve"], title:"TWELVE · Рассрочка короткая", h:"ПВ 30% · до 31.10.2027", big:"Ежемесячный платёж", who:"Рассрочка · короткая",
+   {p:["twelve"], title:"TWELVE · Рассрочка до 10.2027", name:"Рассрочка до 10.2027", h:"ПВ 30% · до 31.10.2027", big:"Ежемесячный платёж", who:"Рассрочка · короткая",
     kv:[["Первоначальный взнос","от 30%"],["Срок","до 31.10.2027"],["Ежемесячный платёж","120 000 ₽"]],
     sched:[["31.10.2027 · остаток",""]], calc:P=>[["Первоначальный взнос 30%",fmt(Math.round(P*0.3))],["Ежемесячный платёж","120 000 ₽"]]},
-   {p:["twelve"], title:"TWELVE · Рассрочка длинная", h:"ПВ 20% · до 31.05.2028", big:"Ежемесячный платёж", who:"Рассрочка · длинная",
+   {p:["twelve"], title:"TWELVE · Рассрочка до 05.2028", name:"Рассрочка до 05.2028", h:"ПВ 20% · до 31.05.2028", big:"Ежемесячный платёж", who:"Рассрочка · длинная",
     kv:[["Первоначальный взнос","от 20%"],["Срок","до 31.05.2028"],["Ежемесячный платёж","120 000 ₽"]],
     sched:[["до 28.02.2027 · промежуточный","10%"],["до 30.06.2027 · промежуточный","20%"],["до 30.11.2027 · промежуточный","20%"],["31.05.2028 · остаток",""]],
     calc:P=>[["Первоначальный взнос 20%",fmt(Math.round(P*0.2))],["Ежемесячный платёж","120 000 ₽"]]},
-   {p:["pyzhevsky"], title:"Пыжёвский · Беспроцентная рассрочка", h:"ПВ 30% · 0% до 30.06.2029", big:"Первоначальный взнос", who:"Рассрочка · беспроцентная",
+   {p:["pyzhevsky"], title:"Пыжёвский · Беспроцентная рассрочка до 2029", name:"Беспроцентная рассрочка до 2029", h:"ПВ 30% · 0% до 30.06.2029", big:"Первоначальный взнос", who:"Рассрочка · беспроцентная",
     kv:[["Первоначальный взнос","от 30%"],["Срок оформления","до 30.06.2029"],["Платежи","ежемесячно / ежеквартально"],["Остаток","до 30.06.2029"]],
     calc:P=>[["Первоначальный взнос 30%",fmt(Math.round(P*0.3))],["Остаток до 30.06.2029",fmt(P-Math.round(P*0.3))]]},
-   {p:["air"], title:"AIR · Беспроцентная рассрочка", h:"ПВ 20% · 0% до 30.09.2028", big:"Первоначальный взнос", who:"Коммерция · беспроцентная рассрочка",
+   {p:["air"], title:"AIR · Беспроцентная рассрочка до 09.2028", name:"Беспроцентная рассрочка до 09.2028", h:"ПВ 20% · 0% до 30.09.2028", big:"Первоначальный взнос", who:"Коммерция · беспроцентная рассрочка",
     kv:[["Первоначальный взнос","от 20%"],["Срок","до 30.09.2028"],["Платежи","ежемесячно / ежеквартально"],["Остаток","до 30.09.2028"],["НДС","возврат 22% с платежей"]],
     calc:P=>{const pv=Math.round(P*0.2); return [["Первоначальный взнос 20%",fmt(pv)],["Возврат НДС с ПВ",fmt(vat(pv))],["Остаток до 30.09.2028",fmt(P-pv)]];}},
-   {p:["air"], title:"AIR · Отсрочка", h:"ПВ 40% · 6% до 30.09.2028", big:"Первоначальный взнос", who:"Коммерция · отсрочка",
+   {p:["air"], title:"AIR · Отсрочка до 09.2028", name:"Отсрочка до 09.2028", h:"ПВ 40% · 6% до 30.09.2028", big:"Первоначальный взнос", who:"Коммерция · отсрочка",
     kv:[["Первоначальный взнос","от 40%"],["Срок","до 30.09.2028"],["Ставка","6% годовых"],["Промежуточные платежи","нет"],["Остаток","до 30.09.2028"],["НДС","возврат 22% с платежей"]],
     calc:P=>{const pv=Math.round(P*0.4); return [["Первоначальный взнос 40%",fmt(pv)],["Возврат НДС с ПВ",fmt(vat(pv))],["Остаток (+6% годовых)",fmt(P-pv)]];}}
  ]},
  {sec:"Семейная ипотека", sub:"ЭРА, 2 очередь · от базовой цены сайта", hi:"6%", cards:[
-   {p:["era"], q:ERA2, title:"ЭРА, 2 очередь · Семейная ипотека 6%", h:"ПВ 50% · 6% для всех", big:"Платёж", who:"Ипотека · семейная",
+   {p:["era"], q:ERA2, title:"ЭРА, 2 очередь · Семейная ипотека 6% для всех", name:"Семейная ипотека 6% для всех", h:"ПВ 50% · 6% для всех", big:"Платёж", who:"Ипотека · семейная",
     kv:[["Ставка","6% — для всех, вне зависимости от количества детей"],["Первоначальный взнос","50%"]],
     calc:P=>{const pv=Math.round(P*0.5), L=P-pv; return [["Первоначальный взнос 50%",fmt(pv)],["Сумма кредита",fmt(L)],["Платёж, 6%",fmt(ann(L,6,360))]];}}
  ]}
 ];
 const HOOK = {air:["Рассрочка ПВ 20%","Отсрочка ПВ 40%","Возврат НДС 22%"], era:["Ипотека 4,4%","Семейная 6% · 2 очередь","Рассрочка ПВ от 30%","4Е корп. 6: ПВ 20%"], twelve:["Ипотека 4,4%","Рассрочка ПВ от 20%"], ever:["Ипотека 4,4%"], pyzhevsky:["Ипотека 4,4%","Беспроцентная рассрочка ПВ 30%"]};
 const appliesTo = (c,slug,d,f) => c.p.includes(slug) && (!c.q || !d || c.q===d) && (!c.only || !f || c.only(f));
-function lotCalc(c,f){
+function lotCalc(c,f,i,on=true){
   const P=f.base, rows=c.calc(P,f).slice(); let bi=rows.findIndex(r=>r[0].startsWith(c.big)); if(bi<0) bi=rows.length-1;
   const big=rows.splice(bi,1)[0];
   const pvm=(c.h||'').match(/ПВ ([\d,]+)%/), pv=pvm?parseFloat(pvm[1].replace(',','.')):0;
@@ -615,7 +619,7 @@ function lotCalc(c,f){
   const extra=(c.kv||[]).filter(k=>['Срок','Льготный период','Платежи','Банк','НДС'].includes(k[0]));
   const kv=[...rows.map(r=>[r[0].replace(/^Первоначальный взнос [\d,]+%/,'Первый взнос'),r[1]]),...extra.filter(k=>!(k[0]==='Срок'&&rows.some(r=>r[0].includes(k[1].replace('до ','')))))];
   const mort=/Ипотека/.test(c.who);
-  return `<article class="calc"><div class="who">${c.who}</div><h4>${c.h||c.title}</h4>
+  return `<article class="calc${on?'':' off'}"${i!=null?` data-ci="${i}"`:''}><div class="who">${c.name||c.who}</div><h4>${c.h||c.title}</h4>
     ${pv?`<div class="split"><span style="width:${pv}%">${pv<25?'':'ПВ '}${String(pv).replace('.',',')}%</span><span style="width:${100-pv}%">${rest} ${String(Math.round((100-pv)*10)/10).replace('.',',')}%</span></div>`:''}
     <div class="cbig"><small>${big[0].replace(/^Первоначальный взнос [\d,]+%/,'Первый взнос')}</small><b>${big[1]}</b></div>
     <dl class="tkv">${kv.map(k=>`<dt>${k[0]}</dt><dd>${k[1]}</dd>`).join('')}</dl>
@@ -628,6 +632,61 @@ function termCard(c,f){
   if(f&&c.calc){ const P=f.base;
     body+=`<div class="tcalc num"><b>Расчёт для этого лота</b><div class="rate"><span>Базовая цена сайта</span><span class="v">${fmt(P)}</span></div>${c.calc(P,f).map(r=>`<div class="rate"><span>${r[0]}</span><span class="v">${r[1]}</span></div>`).join('')}</div>`; }
   return `<article class="tcard"><div><div class="who">${c.who}</div><h4>${c.title}</h4></div>${body}${c.note?`<p class="fine" style="margin:0">*${c.note}</p>`:''}${c.warn?`<div class="warn">${c.warn}</div>`:''}</article>`;
+}
+
+
+/* ---------- PDF с расчётами ---------- */
+const lotCalcs=f=>{const r=[]; T.forEach(sec=>sec.cards.forEach(c=>{if(appliesTo(c,f.slug,f.d,f)&&c.calc) r.push(c)})); return r;};
+const LIB_H2C='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+const LIB_PDF='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+const loadScript=src=>new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`)&&(src===LIB_H2C?window.html2canvas:window.jspdf)) return res(); const sc=document.createElement('script'); sc.src=src; sc.onload=res; sc.onerror=()=>rej(new Error('script')); document.head.appendChild(sc);});
+const waitImgs=el=>Promise.all([...el.querySelectorAll('img')].map(im=>im.complete&&im.naturalWidth?0:new Promise(r=>{im.onload=im.onerror=r;})));
+const today=()=>new Date().toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow'});
+function pdfHtml(f,sel){
+  const p=BY_SLUG[f.slug], o=f.t==='o', cs=lotCalcs(f).filter((c,i)=>sel.has(i));
+  const pr=(l,v,c='')=>`<div class="pr ${c}"><span>${l}</span><b>${v}</b></div>`;
+  return `<div class="pdfdoc">
+    <div class="pd-top"><img src="prostor-logo.webp" alt="" class="pd-logo"><div class="pd-date">Расчёт по ${o?'офису':'квартире'}<br>${today()}</div></div>
+    <div class="pd-proj"><img src="${(GAL[p.slug]||[])[0]||''}" alt=""><div><div class="pd-eye">${esc(p.place)}</div><div class="pd-pn">${esc(p.name)}</div>
+      <div class="pd-sub">${p.metro.length?p.metro.map(m=>m[0]).join(', ')+' · ':''}${esc(f.b)}${f.s?', секция '+esc(f.s):''} · сдача ${esc(f.d)}</div></div></div>
+    <div class="pd-flat"><div class="pd-plan">${f.img?`<img src="plans/${encodeURIComponent(f.img)}" alt="">`:'<span>Планировка — у застройщика</span>'}</div>
+      <div class="pd-info"><div class="pd-ft">${esc(RT(f))}, ${area(f.a)}</div>
+        <div class="pd-kv"><div><small>Этаж</small><b>${f.fl}${f.ff?' из '+f.ff:''}</b></div><div><small>Площадь</small><b>${area(f.a)}</b></div><div><small>За м²</small><b>${fmt(f.ppm)}</b></div>
+          <div><small>${o?'Офис':'Квартира'} №</small><b>${esc(f.n)}</b></div><div><small>Корпус</small><b>${esc(f.b)}</b></div>${f.fin?`<div><small>Отделка</small><b>${esc(f.fin)}</b></div>`:`<div><small>Код лота</small><b>${esc(f.id)}</b></div>`}</div>
+        <div class="pd-prices">${f.save>0?pr('Базовая цена сайта',fmt(f.base))+pr('Скидка сайта '+f.pct+'%','−'+fmt(f.save),'red'):''}${pr(f.save>0?'Цена со скидкой сайта':'Цена',fmt(f.final),'fin')}</div>
+        ${f.bk?'<div class="warn">Лот под бронью у застройщика.</div>':''}</div></div>
+    ${cs.length?`<div class="pd-h">Расчёты</div><div class="cbase">Расчёт от базовой цены сайта: <b>${fmt(f.base)}</b></div><div class="calcs num">${cs.map(c=>lotCalc(c,f)).join('')}</div>`:''}
+    <p class="disclaim" style="font-size:12px">Цены с сайта застройщика на ${esc(DATE)}. Расчёты ориентировочные, от базовой цены сайта. Точный расчёт — на встрече в офисе продаж.</p>
+  </div>`;
+}
+function bindPdf(f){
+  const n=lotCalcs(f).length, sel=new Set([...Array(n).keys()]);
+  const all=app.querySelector('[data-pall]');
+  const sync=()=>{ app.querySelectorAll('[data-pi]').forEach(b=>b.setAttribute('aria-pressed',sel.has(+b.dataset.pi)));
+    app.querySelectorAll('[data-ci]').forEach(c=>c.classList.toggle('off',!sel.has(+c.dataset.ci))); if(all) all.setAttribute('aria-pressed',sel.size===n); };
+  if(all) all.onclick=()=>{ if(sel.size===n) sel.clear(); else for(let i=0;i<n;i++) sel.add(i); sync(); };
+  app.querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pi; sel.has(i)?sel.delete(i):sel.add(i); sync();});
+  const btn=app.querySelector('#pdfbtn'), msg=app.querySelector('#pdfmsg'); if(btn) btn.onclick=()=>savePdf(f,sel,btn,msg);
+}
+async function savePdf(f,sel,btn,msg){
+  const say=t=>{msg.textContent=t;}; btn.disabled=true; say('Готовлю PDF…'); let host;
+  try{
+    await Promise.all([loadScript(LIB_H2C),loadScript(LIB_PDF)]);
+    host=document.createElement('div'); host.className='pdfhost'; host.innerHTML=pdfHtml(f,sel); document.body.appendChild(host);
+    await waitImgs(host); if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+    const canvas=await window.html2canvas(host.firstElementChild,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
+    const {jsPDF}=window.jspdf; const pdf=new jsPDF({unit:'pt',format:'a4'}); const W=pdf.internal.pageSize.getWidth(), H=pdf.internal.pageSize.getHeight();
+    const pxPerPage=Math.floor(canvas.width*H/W);
+    if(canvas.height<=pxPerPage*1.3){ const k=Math.min(1,pxPerPage/canvas.height), w=W*k; pdf.addImage(canvas.toDataURL('image/jpeg',0.9),'JPEG',(W-w)/2,0,w,canvas.height*w/canvas.width); }
+    else for(let y=0,pg=0;y<canvas.height;y+=pxPerPage,pg++){
+      const h=Math.min(pxPerPage,canvas.height-y), c=document.createElement('canvas'); c.width=canvas.width; c.height=h;
+      const cx=c.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,c.width,h); cx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
+      if(pg) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg',0.9),'JPEG',0,0,W,h*W/canvas.width); }
+    const blob=pdf.output('blob'), name=`raschet-${f.slug}-${f.id}.pdf`;
+    const u=URL.createObjectURL(blob), ln=document.createElement('a'); ln.href=u; ln.download=name; ln.dataset.raw='1'; document.body.appendChild(ln); ln.click(); ln.remove(); setTimeout(()=>URL.revokeObjectURL(u),10000);
+    say('PDF сохранён'); hit('pdf'); hit('pdf-'+f.slug);
+  }catch(e){ say(e&&e.message==='script'?'Не удалось загрузить модуль PDF — проверьте интернет':'Не удалось сохранить PDF'); }
+  finally{ if(host) host.remove(); btn.disabled=false; }
 }
 
 /* ---------- helpers ---------- */
@@ -903,11 +962,13 @@ function detail(f){
       </div>
     </div>
     <div class="panel full">
-      <h3>Расчёты по ${f.t==='o'?'офису':'квартире'}</h3>
-      ${(()=>{const tc=[]; T.forEach(sec=>sec.cards.forEach(c=>{if(appliesTo(c,f.slug,f.d,f)&&c.calc) tc.push(c)})); return tc.length?`<div class="cbase">Расчёт от базовой цены сайта: <b>${fmt(f.base)}</b></div><div class="calcs num">${tc.map(c=>lotCalc(c,f)).join('')}</div><p class="disclaim">Расчёты ориентировочные. Точный расчёт — на встрече в офисе продаж.</p>`:`<p class="intro">Для этого лота условия ещё не внесены.</p>`;})()}
+      <div class="calchead"><h3>Расчёты по ${f.t==='o'?'офису':'квартире'}</h3><div class="pdfrow"><button type="button" class="btn btn-main" id="pdfbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>Скачать PDF с расчётами</button><span class="pdfmsg" id="pdfmsg" role="status"></span></div></div>
+      ${lotCalcs(f).length?`<div class="psel"><span class="lbl2">В PDF:</span><button type="button" class="chip" data-pall aria-pressed="true">Все расчёты</button>${lotCalcs(f).map((c,i)=>`<button type="button" class="chip" data-pi="${i}" aria-pressed="true">${esc(c.name||c.title)}</button>`).join('')}</div>
+      <div class="cbase">Расчёт от базовой цены сайта: <b>${fmt(f.base)}</b></div><div class="calcs num" id="lotcalcs">${lotCalcs(f).map((c,i)=>lotCalc(c,f,i)).join('')}</div><p class="disclaim">Расчёты ориентировочные. Точный расчёт — на встрече в офисе продаж.</p>`:`<p class="intro">Для этого лота условия ещё не внесены.</p>`}
       ${info.email?`<div class="note"><b>Отдел продаж ${esc(p.name)}:</b> <span class="sel-t">${esc(info.email)}</span></div>`:''}
     </div>
   </section>`;
+  bindPdf(f);
 }
 
 /* ---------- TERMS ---------- */
