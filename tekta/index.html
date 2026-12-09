@@ -764,12 +764,17 @@ function initMap(){
   if(!window.L){el.innerHTML='<div class="empty">Карта не загрузилась. Обновите страницу.</div>';return;}
   if(LMAP){LMAP.remove();LMAP=null;}
   const B=L.latLngBounds([55.43,37.03],[55.97,38.07]);
-  LMAP=L.map(el,{minZoom:9,maxZoom:14,maxBounds:B,maxBoundsViscosity:1,scrollWheelZoom:false,zoomSnap:0.5,attributionControl:true,zoomControl:true});
+  LMAP=L.map(el,{minZoom:9,maxZoom:18,maxBounds:B,maxBoundsViscosity:1,scrollWheelZoom:false,zoomSnap:0.5,attributionControl:true,zoomControl:true});
   LMAP.attributionControl.setPrefix(false);
-  const layer=L.tileLayer('tiles/{z}/{x}/{y}.webp',{minZoom:9,maxZoom:14,minNativeZoom:9,maxNativeZoom:12,bounds:B,attribution:'© участники OpenStreetMap'}).addTo(LMAP);
+  /* Подложка 2ГИС; если она не грузится — запасная локальная подложка OSM */
   const ld=document.getElementById('lload');
-  let okT=0; layer.on('tileload',()=>{okT++; if(ld) ld.hidden=true;});
-  layer.on('load',()=>{ if(ld) ld.hidden=true; });
+  let okT=0, gisOk=0, gisErr=0, fell=false;
+  const local=()=>L.tileLayer('tiles/{z}/{x}/{y}.webp',{minZoom:9,maxZoom:14,minNativeZoom:9,maxNativeZoom:12,bounds:B,attribution:'© участники OpenStreetMap'});
+  const gis=L.tileLayer('https://tile{s}.maps.2gis.com/tiles?x={x}&y={y}&z={z}&v=1',{subdomains:'0123',minZoom:9,maxZoom:18,attribution:'© 2ГИС'}).addTo(LMAP);
+  const fallback=()=>{ if(fell||gisOk) return; fell=true; LMAP.removeLayer(gis); LMAP.setMaxZoom(14); const l=local().addTo(LMAP); l.on('tileload load',()=>{okT++; if(ld) ld.hidden=true;}); };
+  gis.on('tileload',()=>{gisOk++; okT++; if(ld) ld.hidden=true;});
+  gis.on('tileerror',()=>{ if(++gisErr>=4) fallback(); });
+  setTimeout(fallback,7000);
   setTimeout(()=>{ if(!okT&&ld) ld.textContent='Подложка карты не загрузилась — обновите страницу'; },15000);
   MARK={};
   PROJ.forEach(p=>{const st=stats(flatsOf(p.slug));
