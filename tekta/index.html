@@ -202,6 +202,7 @@ body.noscroll{overflow:hidden}
 .calc h4{margin:0;font-family:var(--display);font-weight:400;font-size:20px}
 .calc .tkv{font-size:14.5px}
 .calc .tkv dd{white-space:nowrap}
+.calc .tkv.wrap dd{white-space:normal}
 .calc.off{opacity:.35}
 .psel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:4px}
 .psel .chip[aria-pressed="false"]{background:var(--surface);color:var(--muted)}
@@ -630,26 +631,25 @@ const T = [
     kv:[["Первоначальный взнос","от 40%"],["Срок","до 30.09.2028"],["Ставка","6% годовых"],["Промежуточные платежи","нет"],["Остаток","до 30.09.2028"],["НДС","возврат 22% с платежей"]],
     calc:P=>{const pv=Math.round(P*0.4); return [["Первоначальный взнос 40%",fmt(pv)],["Возврат НДС с ПВ",fmt(vat(pv))],["Остаток (+6% годовых)",fmt(P-pv)]];}}
  ]},
- {sec:"Семейная ипотека", sub:"ЭРА, 2 очередь · от базовой цены сайта", hi:"6%", cards:[
+ {sec:"Семейная ипотека", sub:"ЭРА, 2 очередь · лимит кредита под 6% — 18 млн ₽", hi:"6%", cards:[
    {p:["era"], q:ERA2, title:"ЭРА, 2 очередь · Семейная ипотека 6% для всех", name:"Семейная ипотека 6% для всех", h:"ПВ 50% · 6% для всех", big:"Платёж", who:"Ипотека · семейная",
-    kv:[["Ставка","6% — для всех, вне зависимости от количества детей"],["Первоначальный взнос","50%"]],
-    calc:P=>{const pv=Math.round(P*0.5), L=P-pv; return [["Первоначальный взнос 50%",fmt(pv)],["Сумма кредита",fmt(L)],["Платёж, 6%",fmt(ann(L,6,360))]];}}
+    kv:[["Ставка","6% — для всех"],["Дети","не обязательны"],["Первый взнос","50%"]], bigS:["Лимит кредита под 6%","18 000 000 ₽"], note:"Сумма кредита сверх 18 млн ₽ — уже не под 6%. Расчёт — на встрече.", lot:true}
  ]}
 ];
 const HOOK = {air:["Рассрочка ПВ 20%","Отсрочка ПВ 40%","Возврат НДС 22%"], era:["Ипотека 4,4%","Семейная 6% · 2 очередь","Рассрочка ПВ от 30%","4Е корп. 6: ПВ 20%"], twelve:["Ипотека 4,4%","Рассрочка ПВ от 20%"], ever:["Ипотека 4,4%"], pyzhevsky:["Ипотека 4,4%","Беспроцентная рассрочка ПВ 30%"]};
 const appliesTo = (c,slug,d,f) => c.p.includes(slug) && (!c.q || !d || c.q===d) && (!c.only || !f || c.only(f));
 function lotCalc(c,f,i,on=true){
-  const P=f.base, rows=c.calc(P,f).slice(); let bi=rows.findIndex(r=>r[0].startsWith(c.big)); if(bi<0) bi=rows.length-1;
-  const big=rows.splice(bi,1)[0];
+  const P=f.base, rows=c.calc?c.calc(P,f).slice():[]; let bi=rows.findIndex(r=>r[0].startsWith(c.big)); if(bi<0) bi=rows.length-1;
+  const big=c.calc?rows.splice(bi,1)[0]:(c.bigS||null);
   const pvm=(c.h||'').match(/ПВ ([\d,]+)%/), pv=pvm?parseFloat(pvm[1].replace(',','.')):0;
   const rest=/Ипотека/.test(c.who)?'кредит':/Отсрочка/.test(c.title)?'отсрочка':'рассрочка';
-  const extra=(c.kv||[]).filter(k=>['Срок','Льготный период','Платежи','Банк','НДС'].includes(k[0]));
+  const extra=c.calc?(c.kv||[]).filter(k=>['Срок','Льготный период','Платежи','Банк','НДС'].includes(k[0])):(c.kv||[]);
   const kv=[...rows.map(r=>[r[0].replace(/^Первоначальный взнос [\d,]+%/,'Первый взнос'),r[1]]),...extra.filter(k=>!(k[0]==='Срок'&&rows.some(r=>r[0].includes(k[1].replace('до ','')))))];
-  const mort=/Ипотека/.test(c.who);
+  const mort=/Ипотека/.test(c.who)&&!!c.calc;
   return `<article class="calc${on?'':' off'}"${i!=null?` data-ci="${i}"`:''}><div class="who">${c.name||c.who}</div><h4>${c.h||c.title}</h4>
     ${pv?`<div class="split"><span style="width:${pv}%">${pv<25?'':'ПВ '}${String(pv).replace('.',',')}%</span><span style="width:${100-pv}%">${rest} ${String(Math.round((100-pv)*10)/10).replace('.',',')}%</span></div>`:''}
-    <div class="cbig"><small>${big[0].replace(/^Первоначальный взнос [\d,]+%/,'Первый взнос')}</small><b>${big[1]}</b></div>
-    <dl class="tkv">${kv.map(k=>`<dt>${k[0]}</dt><dd>${k[1]}</dd>`).join('')}</dl>
+    ${big?`<div class="cbig"><small>${big[0].replace(/^Первоначальный взнос [\d,]+%/,'Первый взнос')}</small><b>${big[1]}</b></div>`:''}
+    <dl class="tkv${c.calc?'':' wrap'}">${kv.map(k=>`<dt>${k[0]}</dt><dd>${k[1]}</dd>`).join('')}</dl>
     ${c.sched?`<div class="tsched"><span class="cap">График платежей</span>${c.sched.map(r=>`<div class="rate"><span>${r[0]}</span><span class="v">${r[1]}</span></div>`).join('')}</div>`:''}
     ${mort||c.note?`<span class="fine">${mort?'Платёж — ориентир при сроке 30 лет. ':''}${c.note||''}</span>`:''}</article>`;
 }
@@ -663,7 +663,7 @@ function termCard(c,f){
 
 
 /* ---------- PDF с расчётами ---------- */
-const lotCalcs=f=>{const r=[]; T.forEach(sec=>sec.cards.forEach(c=>{if(appliesTo(c,f.slug,f.d,f)&&c.calc) r.push(c)})); return r;};
+const lotCalcs=f=>{const r=[]; T.forEach(sec=>sec.cards.forEach(c=>{if(appliesTo(c,f.slug,f.d,f)&&(c.calc||c.lot)) r.push(c)})); return r;};
 const LIB_H2C='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
 const LIB_PDF='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 const loadScript=src=>new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`)&&(src===LIB_H2C?window.html2canvas:window.jspdf)) return res(); const sc=document.createElement('script'); sc.src=src; sc.onload=res; sc.onerror=()=>rej(new Error('script')); document.head.appendChild(sc);});
