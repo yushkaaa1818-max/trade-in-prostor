@@ -151,6 +151,8 @@ a.tile:hover{filter:brightness(.97)}
 .sel-t{user-select:all;font-weight:700}
 .pline.book{background:var(--blue-soft);border-radius:12px;padding:8px 12px;margin-bottom:6px;color:var(--ink)}
 .pline.book b{color:var(--blue)}
+.pline.book.ti{background:var(--accent-soft)}
+.pline.book.ti b{color:var(--ink);white-space:nowrap}
 .nav a.sub.agn{background:var(--red);color:#fff;font-weight:700;margin:1px 0}
 .nav a.sub.agn i{background:#fff;color:var(--red)}
 .nav a.sub.agn:hover{background:#b8102f}
@@ -666,7 +668,7 @@ function pdfHtml(f,sel){
       <div class="pd-info"><div class="pd-ft">${esc(RT(f))}, ${area(f.a)}</div>
         <div class="pd-kv"><div><small>Этаж</small><b>${f.fl}${f.ff?' из '+f.ff:''}</b></div><div><small>Площадь</small><b>${area(f.a)}</b></div><div><small>За м²</small><b>${fmt(f.ppm)}</b></div>
           <div><small>${o?'Офис':'Квартира'} №</small><b>${esc(f.n)}</b></div><div><small>Корпус</small><b>${esc(f.b)}</b></div>${f.fin?`<div><small>Отделка</small><b>${esc(f.fin)}</b></div>`:`<div><small>Код лота</small><b>${esc(f.id)}</b></div>`}</div>
-        <div class="pd-prices">${f.save>0?pr('Базовая цена сайта',fmt(f.base))+pr('Скидка сайта '+f.pct+'%','−'+fmt(f.save),'red'):''}${pr(f.save>0?'Цена со скидкой сайта':'Цена',fmt(f.final),'fin')}</div>
+        <div class="pd-prices">${pr('Стоимость брони','100 000 ₽')}${pr('Trade-in с Простором: бронь','60–90 дней')}${f.save>0?pr('Базовая цена сайта',fmt(f.base))+pr('Скидка сайта '+f.pct+'%','−'+fmt(f.save),'red'):''}${pr(f.save>0?'Цена со скидкой сайта':'Цена',fmt(f.final),'fin')}</div>
         ${f.bk?'<div class="warn">Лот под бронью у застройщика.</div>':''}</div></div>
     ${cs.length?`<div class="pd-h">Расчёты</div><div class="cbase">Расчёт от базовой цены сайта: <b>${fmt(f.base)}</b></div><div class="calcs num">${cs.map(c=>lotCalc(c,f)).join('')}</div>`:''}
     <p class="disclaim" style="font-size:12px">Цены с сайта застройщика на ${esc(DATE)}. Расчёты ориентировочные, от базовой цены сайта. Точный расчёт — на встрече в офисе продаж.</p>
@@ -835,6 +837,7 @@ function home(){
         <a class="fx" href="#p-era"><span class="fx-p">ЭРА · 2 очередь</span><span class="fx-t"><b>Рассрочка до 2029</b> — ПВ 30%, 150 000 / 250 000 ₽/мес; <b>семейная ипотека 6%</b> для всех при ПВ 50%</span></a>
         <a class="fx fx-hot" href="#p-era"><span class="fx-p">ЭРА · корпус 6</span><span class="fx-t"><b>Только в декабре: 4Е с ПВ 20%</b> — 200 000 ₽/мес</span></a>
         <a class="fx" href="#p-twelve"><span class="fx-p">TWELVE</span><span class="fx-t"><b>Рассрочка ПВ от 20% до 05.2028</b> — 120 000 ₽/мес; или ПВ 30% до 10.2027</span></a>
+        <a class="fx fx-hot" href="#terms"><span class="fx-p">Бронь · все ЖК</span><span class="fx-t"><b>Бронь 100 000 ₽</b>; по <b>Trade-in с Простором</b> (клиент продаёт старую квартиру с нами) — <b>бронь на 60–90 дней</b></span></a>
         <a class="fx" href="#p-ever"><span class="fx-p">EVER</span><span class="fx-t"><b>Дом сдан</b> — готовые квартиры с ипотекой 4,4%</span></a>
       </div>
       <p class="fine" style="margin:0">Зачёркнутая цена — базовая, крупная — со скидкой сайта. <a href="#terms">Все условия ›</a></p>
@@ -907,7 +910,8 @@ function projHead(slug,p,L,st,blds){
         ${ceils.length?`<div><small>Потолки</small><b>${ceils.slice(0,3).join(', ')} м</b></div>`:''}
         <div><small>Этажность</small><b>до ${Math.max(...L.map(f=>f.ff||0))}</b></div>
       </div>
-      <div class="fine pjmore">${o?'':'Отделка: '+esc(finTxt.toLowerCase())+' · '}${info.email?'отдел продаж: <span class="sel-t">'+esc(info.email)+'</span>':''}</div>
+      <div class="pline book" style="margin-top:auto"><span>Бронь 100 000 ₽ · по Trade-in с Простором — на 60–90 дней</span></div>
+      <div class="fine">${o?'':'Отделка: '+esc(finTxt.toLowerCase())+' · '}${info.email?'отдел продаж: <span class="sel-t">'+esc(info.email)+'</span>':''}</div>
     </div>
   </section>
 `;
@@ -992,6 +996,8 @@ function detail(f){
       ${f.view?`<p class="view"><b>Вид из окон:</b> ${esc(f.view)}</p>`:''}
       ${f.tags.length?`<div class="chips">${f.tags.map(t=>`<span class="tg g">${esc(t)}</span>`).join('')}</div>`:''}
       <div class="pbox num">
+        <div class="pline book"><span>Стоимость брони</span><b>100 000 ₽</b></div>
+        <div class="pline book ti"><span>Trade-in с Простором — клиент продаёт старую квартиру с нами</span><b>бронь 60–90 дней</b></div>
         ${f.save>0?`<div class="pline"><span>Базовая цена</span><s class="black">${fmt(f.base)}</s></div>
         <div class="pline"><span>Скидка сайта ${f.pct}%</span><b class="black">−${fmt(f.save)}</b></div>`:''}
         <div class="bigfinal"><small>${f.save>0?'Цена со скидкой сайта':'Цена'}</small><b>${fmt(f.final)}</b>${f.save>0?`<span class="save">выгода ${fmt(f.save)} (−${f.pct}%) от базовой цены</span>`:''}</div>
