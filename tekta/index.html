@@ -70,6 +70,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(22px,2.6vw,28px);m
 .fx-t{font-size:15px;line-height:1.35}
 .fx-main{background:var(--blue);color:#fff}.fx-main .fx-p{color:#cfe4fb}
 .fx-hot{background:var(--accent-soft)}
+.fx-ag{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}
 @media (max-width:700px){.fx{grid-template-columns:1fr;gap:2px}.tiles.hz .tile b{flex-basis:130px;font-size:28px}}
 
 .t-blue{grid-column:span 3;background:var(--blue);color:#fff}
@@ -268,6 +269,17 @@ body.noscroll{overflow:hidden}
 .pvrow input{flex:1;min-width:0;accent-color:var(--blue)}
 .akcia.bk{background:#6b7379}
 .card.bkd .plan img{opacity:.5}
+.card.agd{border:2px solid var(--accent)}
+.card.agd:hover{border-color:var(--accent)}
+.card-main{position:relative}
+.agbadge{position:absolute;top:10px;left:10px;z-index:2;background:var(--accent);color:#fff;font-weight:700;font-size:13px;border-radius:10px;padding:5px 10px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.agbadge.inl{position:static;display:inline-block;align-self:flex-start;box-shadow:none}
+.agline{display:flex;justify-content:space-between;align-items:center;gap:8px;border:2px solid var(--accent);background:var(--accent-soft);border-radius:14px;padding:8px 12px;font-size:13.5px;font-weight:700;color:var(--ink);margin-top:6px}
+.agline b{font-size:18px;white-space:nowrap}
+.agline small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.agline.big{padding:12px 16px;font-size:15px}.agline.big b{font-size:26px;font-family:var(--display)}
+.pr.agx{border:2px solid #f39129;background:#feecd9;border-radius:12px;padding:8px 10px;margin-top:4px;color:#012e45;font-weight:700}.pr.agx b{font-size:19px}
+
 .sched tr.cur td{background:var(--agent-soft)}
 .nowtag{background:var(--red);color:#fff;border-radius:8px;padding:1px 7px;font-size:12px;margin-left:6px}
 .akcia{position:absolute;right:10px;top:10px;background:var(--red);color:#fff;border-radius:12px;padding:7px 14px;font-weight:900;font-size:16px;line-height:1;letter-spacing:.02em}
@@ -668,7 +680,7 @@ function pdfHtml(f,sel){
       <div class="pd-info"><div class="pd-ft">${esc(RT(f))}, ${area(f.a)}</div>
         <div class="pd-kv"><div><small>Этаж</small><b>${f.fl}${f.ff?' из '+f.ff:''}</b></div><div><small>Площадь</small><b>${area(f.a)}</b></div><div><small>За м²</small><b>${fmt(f.ppm)}</b></div>
           <div><small>${o?'Офис':'Квартира'} №</small><b>${esc(f.n)}</b></div><div><small>Корпус</small><b>${esc(f.b)}</b></div>${f.fin?`<div><small>Отделка</small><b>${esc(f.fin)}</b></div>`:`<div><small>Код лота</small><b>${esc(f.id)}</b></div>`}</div>
-        <div class="pd-prices">${pr('Стоимость брони','100 000 ₽')}${pr('Trade-in с Простором: бронь','60–90 дней')}${f.save>0?pr('Базовая цена сайта',fmt(f.base))+pr('Скидка сайта '+f.pct+'%','−'+fmt(f.save),'red'):''}${pr(f.save>0?'Цена со скидкой сайта':'Цена',fmt(f.final),'fin')}</div>
+        <div class="pd-prices">${pr('Стоимость брони','100 000 ₽')}${pr('Trade-in с Простором: бронь','60–90 дней')}${f.save>0?pr('Базовая цена сайта',fmt(f.base))+pr('Скидка сайта '+f.pct+'%','−'+fmt(f.save),'red'):''}${pr(f.save>0?'Цена со скидкой сайта':'Цена',fmt(f.final),f.ag?'':'fin')}${f.ag?pr(`Цена с агентской скидкой −${f.agp}%`+(f.agn?' ('+esc(f.agn)+')':''),fmt(f.ag),'agx'):''}</div>
         ${f.bk?'<div class="warn">Лот под бронью у застройщика.</div>':''}</div></div>
     ${cs.length?`<div class="pd-h">Расчёты</div><div class="cbase">Расчёт от базовой цены сайта: <b>${fmt(f.base)}</b></div><div class="calcs num">${cs.map(c=>lotCalc(c,f)).join('')}</div>`:''}
     <p class="disclaim" style="font-size:12px">Цены с сайта застройщика на ${esc(DATE)}. Расчёты ориентировочные, от базовой цены сайта. Точный расчёт — на встрече в офисе продаж.</p>
@@ -737,12 +749,17 @@ const hit=key=>{ try{ fetch(`${CNT}/hit/${CNT_NS}/${key}`,{keepalive:true,mode:'
   try{ if(!localStorage.getItem('tk-u')){ localStorage.setItem('tk-u','1'); hit('visitors'); } }catch(e){}
 })();
 
+/* Пул лотов с агентской скидкой (от базовой цены сайта). Ключ — код лота из фида. */
+const AGD={"ER-3-3-88":[15],"ER-1-1-135":[12],"ER-2-2-300":[12,"при рассрочке с ПВ от 50%"],"ER-5-5-186":[2],"ER-6-6-22":[2],
+ "TW-3-3-842":[15],"TW-3-3-926":[11],"TW-3-3-831":[11],"TW-1-1-337":[8],"TW-2-2-560":[8],
+ "EV-6-6-308":[20],"EV-4-4-348":[17],"EV-4-4-333":[14],"EV-4-4-297":[13],"EV-5-5-343":[11]};
 function prep(f){
   f.final = f.site;
   f.save = f.base - f.final;
   f.pct = f.save>0 ? Math.round(f.save/f.base*100) : 0;
   f.ppm = Math.round(f.final/f.a);
   f.rk = f.t==='o' ? -1 : Math.min(f.r,4);
+  const ag=AGD[f.id]; if(ag){ f.agp=ag[0]; f.agn=ag[1]||''; f.ag=Math.round(f.base*(1-ag[0]/100)); }
   return f;
 }
 const flatsOf = slug => FL.filter(f=>f.slug===slug);
@@ -830,13 +847,14 @@ function home(){
     <div class="hero-main">
       <span class="eyebrow">Текта Групп · Москва</span>
       <h1>Фокус внимания</h1>
-      <p>Главное, что помогает продавать ЭРА, TWELVE и EVER. Все расчёты — от базовой цены сайта.</p>
+      <p>Главное, что помогает продавать ЭРА, TWELVE и EVER.</p>
       <div class="focus">
         <a class="fx fx-main" href="#terms"><span class="fx-p">Все жилые ЖК</span><span class="fx-t"><b>Ставка 4,4% на 18 месяцев для всех</b> — Совкомбанк, даже без детей, ПВ от 20,1%</span></a>
         <a class="fx" href="#p-era"><span class="fx-p">ЭРА · 1 очередь</span><span class="fx-t"><b>Рассрочка до 03.2028</b> — ПВ 30%, 250 000 ₽/мес (до 50 м² — 150 000 ₽)</span></a>
         <a class="fx" href="#p-era"><span class="fx-p">ЭРА · 2 очередь</span><span class="fx-t"><b>Рассрочка до 2029</b> — ПВ 30%, 150 000 / 250 000 ₽/мес; <b>семейная ипотека 6%</b> для всех при ПВ 50%</span></a>
         <a class="fx fx-hot" href="#p-era"><span class="fx-p">ЭРА · корпус 6</span><span class="fx-t"><b>Только в декабре: 4Е с ПВ 20%</b> — 200 000 ₽/мес</span></a>
         <a class="fx" href="#p-twelve"><span class="fx-p">TWELVE</span><span class="fx-t"><b>Рассрочка ПВ от 20% до 05.2028</b> — 120 000 ₽/мес; или ПВ 30% до 10.2027</span></a>
+        <a class="fx fx-ag" href="#home" onclick="event.preventDefault();event.stopPropagation();document.getElementById('agpool').scrollIntoView({behavior:'smooth'})"><span class="fx-p">Агентская скидка</span><span class="fx-t"><b>${FL.filter(f=>f.ag).length} квартир со скидкой агента до −${Math.max(...FL.filter(f=>f.ag).map(f=>f.agp))}%</b> — ЭРА, TWELVE, EVER. Список ниже ›</span></a>
         <a class="fx fx-hot" href="#terms"><span class="fx-p">Бронь · все ЖК</span><span class="fx-t"><b>Бронь 100 000 ₽</b>; по <b>Trade-in с Простором</b> (клиент продаёт старую квартиру с нами) — <b>бронь на 60–90 дней</b></span></a>
         <a class="fx" href="#p-ever"><span class="fx-p">EVER</span><span class="fx-t"><b>Дом сдан</b> — готовые квартиры с ипотекой 4,4%</span></a>
       </div>
@@ -851,6 +869,8 @@ function home(){
     </div>
   </section>
 
+  ${(()=>{const A=FL.filter(f=>f.ag).sort((a,b)=>PROJ.findIndex(p=>p.slug===a.slug)-PROJ.findIndex(p=>p.slug===b.slug)||b.agp-a.agp); return A.length?`<div class="sechead" id="agpool"><h2>Квартиры с агентской скидкой</h2><span class="fine">${A.length} лотов · скидка от базовой цены сайта. AIR: офис №161, 1566,7 м² — тоже со скидкой агента, условия уточняйте у застройщика.</span></div>
+  <section class="grid">${A.map(card).join('')}</section>`:'';})()}
   <div class="sechead"><h2>Проекты на карте</h2><span class="fine">Нажмите на проект — откроется карточка с кнопкой «Квартиры»</span></div>
   <section class="mapbox lbox">${mapHtml()}</section>
 
@@ -918,12 +938,12 @@ function projHead(slug,p,L,st,blds){
 }
 function projectView(slug){
   const p=BY_SLUG[slug]; const L=flatsOf(slug); const st=stats(L), o=p.kind==='o';
-  if(curSlug!==slug){Object.assign(state,{room:[],q:'all',disc:false,nobk:false,fin:'all',shown:30}); curSlug=slug;}
+  if(curSlug!==slug){Object.assign(state,{room:[],q:'all',disc:false,agd:false,nobk:false,fin:'all',shown:30}); curSlug=slug;}
   const blds=[...new Set(L.map(f=>f.b))].sort((a,b)=>bnum(a)-bnum(b));
   /* очереди — по сроку сдачи: корпуса с одинаковым сроком = одна очередь */
   const qs=st.del, qLabel=(d,i)=>d==='Сдан'?'Сданные корпуса':`${i+1} очередь · ${d.slice(-4)} год`;
   const finList=[...new Set(L.map(f=>f.fin).filter(Boolean))];
-  let list=L.filter(f=>(!state.room.length||state.room.includes(String(f.rk)))&&(state.q==='all'||f.d===state.q)&&(!state.disc||f.save>0)&&(!state.nobk||!f.bk)&&(state.fin==='all'||f.fin===state.fin));
+  let list=L.filter(f=>(!state.room.length||state.room.includes(String(f.rk)))&&(state.q==='all'||f.d===state.q)&&(!state.disc||f.save>0)&&(!state.agd||f.ag)&&(!state.nobk||!f.bk)&&(state.fin==='all'||f.fin===state.fin));
   const [k,dir]=state.sort.split('-'); list.sort((a,b)=>(dir==='asc'?1:-1)*(a[k]-b[k])||a.final-b.final);
   const chip=(key,val,label,count)=>`<button class="chip" data-k="${key}" data-v="${esc(val)}" aria-pressed="${key==='room'?(val==='all'?!state.room.length:state.room.includes(String(val))):String(state[key])===String(val)}">${label}${count!=null?` <i>${count}</i>`:''}</button>`;
   app.innerHTML = `
@@ -933,6 +953,7 @@ function projectView(slug){
   <div id="flist" class="sechead"><h2>Выберите ${o?'офис':'квартиру'}</h2><span class="fine">${esc(p.name)} · цены из фида на ${UPDATED||DATE}</span></div>
   <section class="filters">
     ${o?'':chip('room','all','Все',L.length)+st.rooms.map(([r,n])=>chip('room',String(r),r===0?'Студии':r===4?'4+':r+'-комн.',n)).join('')}
+    ${L.some(f=>f.ag)?chip('agd',true,'С агентской скидкой',L.filter(f=>f.ag).length):''}
     ${st.disc?chip('disc',true,'Со скидкой сайта',st.disc):''}
     ${st.bk?chip('nobk',true,'Без брони',st.sale):''}
     <select class="sel blue" id="sort" aria-label="Сортировка">
@@ -948,7 +969,7 @@ function projectView(slug){
   ${list.length>state.shown?`<button class="btn btn-main more" id="more">Показать ещё ${Math.min(30,list.length-state.shown)} из ${list.length-state.shown}</button>`:''}
   <p class="foot">Цены и наличие — из фида tekta.ru на ${UPDATED||DATE}. Перед бронью сверяйте у застройщика.</p>`;
   app.querySelector('#sort').value=state.sort;
-  app.querySelectorAll('.chip[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k; if(k==='disc') state.disc=!state.disc; else if(k==='nobk') state.nobk=!state.nobk; else if(k==='room'){const v=b.dataset.v; if(v==='all') state.room=[]; else { state.room=state.room.includes(v)?state.room.filter(x=>x!==v):[...state.room,v]; if(state.room.length===st.rooms.length) state.room=[]; } } else state[k]=b.dataset.v; state.shown=30; projectView(slug);});
+  app.querySelectorAll('.chip[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k; if(k==='disc') state.disc=!state.disc; else if(k==='agd') state.agd=!state.agd; else if(k==='nobk') state.nobk=!state.nobk; else if(k==='room'){const v=b.dataset.v; if(v==='all') state.room=[]; else { state.room=state.room.includes(v)?state.room.filter(x=>x!==v):[...state.room,v]; if(state.room.length===st.rooms.length) state.room=[]; } } else state[k]=b.dataset.v; state.shown=30; projectView(slug);});
   app.querySelector('#sort').onchange=e=>{state.sort=e.target.value;projectView(slug)};
   const m=app.querySelector('#more'); if(m) m.onclick=()=>{const y=scrollY; state.shown+=30; projectView(slug); scrollTo(0,y)};
 }
@@ -960,15 +981,17 @@ function planBox(f,cls){
   </div>`;
 }
 function card(f){
-  return `<article class="card${f.bk?' bkd':''}" data-id="${esc(f.id)}">
+  return `<article class="card${f.bk?' bkd':''}${f.ag?' agd':''}" data-id="${esc(f.id)}">
     <a class="card-main" href="#kv-${esc(f.id)}">
       ${planBox(f,'plan')}
       <div class="body">
+        ${f.ag?`<span class="agbadge inl">Агентская скидка −${f.agp}%</span>`:''}
         <div class="ttl"><h3>${esc(RT(f))}, ${area(f.a)}</h3><span>Подробнее</span></div>
         <div class="facts num"><div><small>Этаж</small><b>${f.fl}${f.ff?' из '+f.ff:''}</b></div><div><small>Сдача</small><b>${delShort(f.d)}</b></div><div><small>За м²</small><b>${fmt(f.ppm)}</b></div></div>
         <div class="prices num">
           ${f.save>0?`<div class="pline"><span>Базовая цена</span><s class="black">${fmt(f.base)}</s></div>`:''}
           <div class="final"><small>${f.save>0?'Цена со скидкой сайта':'Цена'}</small><b>${fmt(f.final)}</b>${f.save>0?`<span class="save">выгода ${fmt(f.save)} от базовой</span>`:''}</div>
+          ${f.ag?`<div class="agline"><span>С агентской скидкой −${f.agp}% от базовой${f.agn?'<small>'+esc(f.agn)+'</small>':''}</span><b>${fmt(f.ag)}</b></div>`:''}
         </div>
         ${f.fin||f.tags.length?`<div class="chips">${f.fin?`<span class="tg g">${esc(f.fin)}</span>`:''}${f.tags.slice(0,2).map(t=>`<span class="tg g">${esc(t)}</span>`).join('')}</div>`:''}
       </div>
@@ -987,6 +1010,7 @@ function detail(f){
     <div class="panel">
       <span class="eyebrow">${esc(p.name)} · ${esc(f.b)}${f.s?', секция '+esc(f.s):''}</span>
       <h1>${esc(RT(f))}, ${area(f.a)}</h1>
+      ${f.ag?`<span class="agbadge inl">Агентская скидка −${f.agp}%</span>`:''}
       ${f.bk?`<div class="warn" style="font-size:15px">Лот под бронью у застройщика. Уточните статус перед показом клиенту.</div>`:''}
       <div class="kv num">
         <div><small>Этаж</small><b>${f.fl}${f.ff?' из '+f.ff:''}</b></div><div><small>Срок сдачи</small><b>${f.d}</b></div><div><small>За м²</small><b>${fmt(f.ppm)}</b></div>
@@ -1001,6 +1025,7 @@ function detail(f){
         ${f.save>0?`<div class="pline"><span>Базовая цена</span><s class="black">${fmt(f.base)}</s></div>
         <div class="pline"><span>Скидка сайта ${f.pct}%</span><b class="black">−${fmt(f.save)}</b></div>`:''}
         <div class="bigfinal"><small>${f.save>0?'Цена со скидкой сайта':'Цена'}</small><b>${fmt(f.final)}</b>${f.save>0?`<span class="save">выгода ${fmt(f.save)} (−${f.pct}%) от базовой цены</span>`:''}</div>
+        ${f.ag?`<div class="agline big"><span>Квартира с агентской скидкой<small>−${f.agp}% от базовой цены${f.base-f.ag>0?' · выгода '+fmt(f.base-f.ag):''}${f.ag===f.final?' · совпадает с ценой сайта':f.ag>f.final?' · цена сайта сейчас ниже':''}${f.agn?' · '+esc(f.agn):''}</small></span><b>${fmt(f.ag)}</b></div>`:''}
       </div>
     </div>
     <div class="panel full">
