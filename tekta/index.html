@@ -593,13 +593,13 @@ const ALL = ["era","twelve","ever","pyzhevsky"]; /* жилые проекты; A
 const vat=x=>Math.round(x*22/122); /* НДС 22%, входящий в платёж */
 const ann=(L,ratePct,months)=>{const r=ratePct/1200; return r? L*r/(1-Math.pow(1+r,-months)) : L/months;};
 const T = [
- {sec:"Субсидированная ипотека", sub:"Совкомбанк · все жилые проекты, кроме коммерции AIR · от базовой цены сайта", hi:"4,4%", cards:[
+ {sec:"Субсидированная ипотека", sub:"Совкомбанк · все жилые проекты, кроме коммерции AIR", hi:"4,4%", cards:[
    {p:ALL, title:"Ставка 4,4% на 18 месяцев для всех", name:"Ставка 4,4% на 18 мес. для всех", h:"ПВ 20,1% · 4,4% на 18 мес.", big:"Платёж в льготный период", who:"Ипотека · Совкомбанк",
     kv:[["Банк","Совкомбанк"],["Ставка","4,4% — для всех, даже без детей"],["Льготный период","18 месяцев"],["Первоначальный взнос","от 20,1%"]],
     note:"Подробный расчёт — на встрече.",
     calc:P=>{const pv=Math.round(P*0.201), L=P-pv; return [["Первоначальный взнос 20,1%",fmt(pv)],["Сумма кредита",fmt(L)],["Платёж в льготный период, 4,4%",fmt(ann(L,4.4,360))]];}}
  ]},
- {sec:"Рассрочка и отсрочка", sub:"От базовой цены сайта · ЭРА, TWELVE, Пыжёвский, AIR (в AIR есть и отсрочка)", hi:"ПВ от 20%", cards:[
+ {sec:"Рассрочка и отсрочка", sub:"ЭРА, TWELVE, Пыжёвский, AIR (в AIR есть и отсрочка)", hi:"ПВ от 20%", cards:[
    {p:["era"], q:ERA1, title:"ЭРА, 1 очередь · Рассрочка до 03.2028", name:"Рассрочка до 03.2028", h:"ПВ 30% · до 30.03.2028", big:"Ежемесячный платёж", who:"Рассрочка · длинная",
     kv:[["Первоначальный взнос","от 30%"],["Срок","до 30.03.2028"],["Ежемесячный платёж","250 000 ₽"],["Для квартир до 50 м²","150 000 ₽ в месяц"]],
     sched:[["до 30.06.2027 · промежуточный","20%"],["до 30.12.2027 · промежуточный","30%"],["30.03.2028 · остаток",""]],
@@ -657,7 +657,7 @@ function termCard(c,f){
   let body=c.kv?`<dl class="tkv">${c.kv.map(k=>`<dt>${k[0]}</dt><dd>${k[1]}</dd>`).join('')}</dl>`:'';
   if(c.sched) body+=`<div class="tsched"><span class="cap">График</span>${c.sched.map(r=>`<div class="rate"><span>${r[0]}</span><span class="v">${r[1]}</span></div>`).join('')}</div>`;
   if(f&&c.calc){ const P=f.base;
-    body+=`<div class="tcalc num"><b>Расчёт для этого лота</b><div class="rate"><span>Базовая цена сайта</span><span class="v">${fmt(P)}</span></div>${c.calc(P,f).map(r=>`<div class="rate"><span>${r[0]}</span><span class="v">${r[1]}</span></div>`).join('')}</div>`; }
+    body+=`<div class="tcalc num"><b>Расчёт для этого лота</b><div class="rate"><span>Цена сайта</span><span class="v">${fmt(P)}</span></div>${c.calc(P,f).map(r=>`<div class="rate"><span>${r[0]}</span><span class="v">${r[1]}</span></div>`).join('')}</div>`; }
   return `<article class="tcard"><div><div class="who">${c.who}</div><h4>${c.title}</h4></div>${body}${c.note?`<p class="fine" style="margin:0">*${c.note}</p>`:''}${c.warn?`<div class="warn">${c.warn}</div>`:''}</article>`;
 }
 
@@ -682,8 +682,8 @@ function pdfHtml(f,sel){
           <div><small>${o?'Офис':'Квартира'} №</small><b>${esc(f.n)}</b></div><div><small>Корпус</small><b>${esc(f.b)}</b></div>${f.fin?`<div><small>Отделка</small><b>${esc(f.fin)}</b></div>`:`<div><small>Код лота</small><b>${esc(f.id)}</b></div>`}</div>
         <div class="pd-prices">${pr('Стоимость брони','100 000 ₽')}${pr('Trade-in с Простором: бронь','60–90 дней')}${f.save>0?pr('Базовая цена сайта',fmt(f.base))+pr('Скидка сайта '+f.pct+'%','−'+fmt(f.save),'red'):''}${pr(f.save>0?'Цена со скидкой сайта':'Цена',fmt(f.final),f.ag?'':'fin')}${f.ag?pr(`Цена с агентской скидкой −${f.agp}%`+(f.agn?' ('+esc(f.agn)+')':''),fmt(f.ag),'agx'):''}</div>
         ${f.bk?'<div class="warn">Лот под бронью у застройщика.</div>':''}</div></div>
-    ${cs.length?`<div class="pd-h">Расчёты</div><div class="cbase">Расчёт от базовой цены сайта: <b>${fmt(f.base)}</b></div><div class="calcs num">${cs.map(c=>lotCalc(c,f)).join('')}</div>`:''}
-    <p class="disclaim" style="font-size:12px">Цены с сайта застройщика на ${esc(DATE)}. Расчёты ориентировочные, от базовой цены сайта. Точный расчёт — на встрече в офисе продаж.</p>
+    ${cs.length?`<div class="pd-h">Расчёты</div><div class="cbase">Расчёт от цены сайта: <b>${fmt(f.base)}</b></div><div class="calcs num">${cs.map(c=>lotCalc(c,f)).join('')}</div>`:''}
+    <p class="disclaim" style="font-size:12px">Цены с сайта застройщика на ${esc(DATE)}. Расчёты ориентировочные. Точный расчёт — на встрече в офисе продаж.</p>
   </div>`;
 }
 function bindPdf(f){
@@ -864,7 +864,7 @@ function home(){
       <div class="tile t-blue"><b>${all.n}</b><span>квартир в продаже и брони в ${PROJ.filter(p=>p.kind==='f').length} ЖК</span></div>
       <a class="tile t-peach" href="#p-air"><b>${of.length}</b><span>офисов в бизнес-центре AIR</span></a>
       <a class="tile t-sky" href="#terms"><b>4,4%</b><span>ипотека Совкомбанк, для всех</span></a>
-      <a class="tile t-lav" href="#terms"><b>ПВ 20%</b><span>рассрочка от базовой цены сайта</span></a>
+      <a class="tile t-lav" href="#terms"><b>ПВ 20%</b><span>рассрочка в ЭРА и TWELVE</span></a>
       <a class="tile t-mint" href="#kv-${cheapest.id}"><b>${mln(cheapest.final)} млн</b><span>самая доступная квартира · ${esc(BY_SLUG[cheapest.slug].name)}</span></a>
     </div>
   </section>
@@ -1031,7 +1031,7 @@ function detail(f){
     <div class="panel full">
       <div class="calchead"><h3>Расчёты по ${f.t==='o'?'офису':'квартире'}</h3><div class="pdfrow"><button type="button" class="btn btn-main" id="pdfbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>Скачать PDF с расчётами</button><span class="pdfmsg" id="pdfmsg" role="status"></span></div></div>
       ${lotCalcs(f).length?`<div class="psel"><span class="lbl2">В PDF:</span><button type="button" class="chip" data-pall aria-pressed="true">Все расчёты</button>${lotCalcs(f).map((c,i)=>`<button type="button" class="chip" data-pi="${i}" aria-pressed="true">${esc(c.name||c.title)}</button>`).join('')}</div>
-      <div class="cbase">Расчёт от базовой цены сайта: <b>${fmt(f.base)}</b></div><div class="calcs num" id="lotcalcs">${lotCalcs(f).map((c,i)=>lotCalc(c,f,i)).join('')}</div><p class="disclaim">Расчёты ориентировочные. Точный расчёт — на встрече в офисе продаж.</p>`:`<p class="intro">Для этого лота условия ещё не внесены.</p>`}
+      <div class="cbase">Расчёт от цены сайта: <b>${fmt(f.base)}</b></div><div class="calcs num" id="lotcalcs">${lotCalcs(f).map((c,i)=>lotCalc(c,f,i)).join('')}</div><p class="disclaim">Расчёты ориентировочные. Точный расчёт — на встрече в офисе продаж.</p>`:`<p class="intro">Для этого лота условия ещё не внесены.</p>`}
     </div>
     <div class="panel full">${mgrHtml(p.slug,true)}</div>
   </section>`;
