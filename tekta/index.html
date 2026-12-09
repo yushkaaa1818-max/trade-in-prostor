@@ -702,7 +702,7 @@ function pcard(p){
 }
 
 /* ---------- PROJECT LIST ---------- */
-const state = {room:[], bld:'all', sort:'final-asc', disc:false, nobk:false, fin:'all', shown:30};
+const state = {room:[], q:'all', sort:'final-asc', disc:false, nobk:false, fin:'all', shown:30};
 let curSlug=null;
 const bnum=b=>parseInt(String(b).replace(/\D/g,''))||0;
 function bldStats(L,b){const x=L.filter(f=>f.b===b), a=x.map(f=>f.a);
@@ -737,10 +737,12 @@ function projHead(slug,p,L,st,blds){
 }
 function projectView(slug){
   const p=BY_SLUG[slug]; const L=flatsOf(slug); const st=stats(L), o=p.kind==='o';
-  if(curSlug!==slug){Object.assign(state,{room:[],bld:'all',disc:false,nobk:false,fin:'all',shown:30}); curSlug=slug;}
+  if(curSlug!==slug){Object.assign(state,{room:[],q:'all',disc:false,nobk:false,fin:'all',shown:30}); curSlug=slug;}
   const blds=[...new Set(L.map(f=>f.b))].sort((a,b)=>bnum(a)-bnum(b));
+  /* очереди — по сроку сдачи: корпуса с одинаковым сроком = одна очередь */
+  const qs=st.del, qLabel=(d,i)=>d==='Сдан'?'Сданные корпуса':`${i+1} очередь · ${d.slice(-4)} год`;
   const finList=[...new Set(L.map(f=>f.fin).filter(Boolean))];
-  let list=L.filter(f=>(!state.room.length||state.room.includes(String(f.rk)))&&(state.bld==='all'||f.b===state.bld)&&(!state.disc||f.save>0)&&(!state.nobk||!f.bk)&&(state.fin==='all'||f.fin===state.fin));
+  let list=L.filter(f=>(!state.room.length||state.room.includes(String(f.rk)))&&(state.q==='all'||f.d===state.q)&&(!state.disc||f.save>0)&&(!state.nobk||!f.bk)&&(state.fin==='all'||f.fin===state.fin));
   const [k,dir]=state.sort.split('-'); list.sort((a,b)=>(dir==='asc'?1:-1)*(a[k]-b[k])||a.final-b.final);
   const chip=(key,val,label,count)=>`<button class="chip" data-k="${key}" data-v="${esc(val)}" aria-pressed="${key==='room'?(val==='all'?!state.room.length:state.room.includes(String(val))):String(state[key])===String(val)}">${label}${count!=null?` <i>${count}</i>`:''}</button>`;
   app.innerHTML = `
@@ -756,7 +758,7 @@ function projectView(slug){
       <option value="a-asc">Площадь меньше</option><option value="a-desc">Площадь больше</option><option value="fl-desc">Этаж выше</option>
     </select>
   </section>
-  ${blds.length>1?`<section class="filters bld-row" aria-label="Корпус"><span class="lbl">Корпус:</span>${chip('bld','all','Все корпуса',L.length)}${blds.map(b=>chip('bld',b,`${b} · ${delTxt(bldStats(L,b).d)}`,L.filter(f=>f.b===b).length)).join('')}</section>`:''}
+  ${qs.length>1?`<section class="filters bld-row" aria-label="Очередь"><span class="lbl">Очередь:</span>${chip('q','all','Все очереди',L.length)}${qs.map((d,i)=>chip('q',d,qLabel(d,i),L.filter(f=>f.d===d).length)).join('')}</section>`:''}
   ${finList.length>1?`<section class="filters bld-row" aria-label="Отделка"><span class="lbl">Отделка:</span>${chip('fin','all','Любая',L.length)}${finList.map(t=>chip('fin',t,esc(t),L.filter(f=>f.fin===t).length)).join('')}</section>`:''}
   <div class="found">Найдено <b>${list.length}</b> из ${L.length}${list.length?` · от <b class="num">${mln(Math.min(...list.map(f=>f.final)))}</b> до <b class="num">${mln(Math.max(...list.map(f=>f.final)))} млн ₽</b>`:''}</div>
   ${list.length?`<section class="grid">${list.slice(0,state.shown).map(card).join('')}</section>`:`<div class="empty">Нет лотов под эти фильтры.</div>`}
@@ -765,7 +767,6 @@ function projectView(slug){
   app.querySelector('#sort').value=state.sort;
   app.querySelectorAll('.chip[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k; if(k==='disc') state.disc=!state.disc; else if(k==='nobk') state.nobk=!state.nobk; else if(k==='room'){const v=b.dataset.v; if(v==='all') state.room=[]; else { state.room=state.room.includes(v)?state.room.filter(x=>x!==v):[...state.room,v]; if(state.room.length===st.rooms.length) state.room=[]; } } else state[k]=b.dataset.v; state.shown=30; projectView(slug);});
   app.querySelector('#sort').onchange=e=>{state.sort=e.target.value;projectView(slug)};
-  app.querySelectorAll('.bcard[data-bld]').forEach(el=>el.onclick=()=>{state.bld=state.bld===el.dataset.bld?'all':el.dataset.bld; state.shown=30; projectView(slug); const f=document.getElementById('flist'); if(f) f.scrollIntoView({block:'start'});});
   const m=app.querySelector('#more'); if(m) m.onclick=()=>{const y=scrollY; state.shown+=30; projectView(slug); scrollTo(0,y)};
 }
 function planBox(f,cls){
