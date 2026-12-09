@@ -702,6 +702,18 @@ async function savePdf(f,sel,btn,msg){
   finally{ if(host) host.remove(); btn.disabled=false; }
 }
 
+
+/* ---------- Контакты (из таблиц Простора: «Работа с новостройками в ГК Простор», «Брокер-туры 2026») ---------- */
+const PARTNER=[["Александра Чернова","79268860199"],["Александра Чернова","79017897115"]];
+const telHref=t=>'tel:+'+t, telFmt=t=>`+7 ${t.slice(1,4)} ${t.slice(4,7)}-${t.slice(7,9)}-${t.slice(9)}`;
+const mgCard=([n,t])=>`<div class="mg pt"><a class="mg-link" href="${telHref(t)}" aria-label="Позвонить: ${esc(n)}, ${telFmt(t)}"><span class="mg-n">${esc(n)}</span><span class="mg-t num">${telFmt(t)}</span></a><div class="mg-act"><a class="mg-call" href="${telHref(t)}">📞 Позвонить</a><button type="button" class="mg-c" data-copy="${telFmt(t)}" aria-label="Скопировать номер ${esc(n)}">Копировать</button></div></div>`;
+function mgrHtml(slug,compact){
+  const p=BY_SLUG[slug], em=(PINFO[slug]||{}).email;
+  return `<section class="mgr${compact?' cmp':''}"><div class="sechead" style="padding:0"><h2>Контакты Текты</h2><span class="fine">Звоните, чтобы записать клиента на встречу или уточнить ${p.kind==='o'?'офис':'квартиру'}</span></div>
+  <div class="mg-sub">Отдел партнёрских продаж Tekta Group · менеджер (два номера)</div><div class="mgrs">${PARTNER.map(mgCard).join('')}</div>
+  ${em?`<div class="mg-sub">Отдел продаж ${esc(p.name)}: <span class="sel-t" style="color:var(--ink)">${esc(em)}</span></div>`:''}</section>`;
+}
+
 /* ---------- helpers ---------- */
 const fmt = v => v==null ? '—' : Math.round(v).toLocaleString('ru-RU').replace(/\s/g,' ')+' ₽';
 const mln = v => (v/1e6).toFixed(1).replace('.',',');
@@ -912,6 +924,7 @@ function projectView(slug){
   const chip=(key,val,label,count)=>`<button class="chip" data-k="${key}" data-v="${esc(val)}" aria-pressed="${key==='room'?(val==='all'?!state.room.length:state.room.includes(String(val))):String(state[key])===String(val)}">${label}${count!=null?` <i>${count}</i>`:''}</button>`;
   app.innerHTML = `
   ${projHead(slug,p,L,st,blds)}
+  ${mgrHtml(slug)}
   ${(()=>{const tc=[]; T.forEach(x=>x.cards.forEach(c=>{if(c.p.includes(slug)) tc.push(c)})); return tc.length?`<div class="sechead"><h2>Условия реализации</h2><a class="fine" href="#terms">Все условия ›</a></div><section class="cards">${tc.map(c=>termCard(c)).join('')}</section>`:'';})()}
   <div id="flist" class="sechead"><h2>Выберите ${o?'офис':'квартиру'}</h2><span class="fine">${esc(p.name)} · цены из фида на ${UPDATED||DATE}</span></div>
   <section class="filters">
@@ -988,8 +1001,8 @@ function detail(f){
       <div class="calchead"><h3>Расчёты по ${f.t==='o'?'офису':'квартире'}</h3><div class="pdfrow"><button type="button" class="btn btn-main" id="pdfbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>Скачать PDF с расчётами</button><span class="pdfmsg" id="pdfmsg" role="status"></span></div></div>
       ${lotCalcs(f).length?`<div class="psel"><span class="lbl2">В PDF:</span><button type="button" class="chip" data-pall aria-pressed="true">Все расчёты</button>${lotCalcs(f).map((c,i)=>`<button type="button" class="chip" data-pi="${i}" aria-pressed="true">${esc(c.name||c.title)}</button>`).join('')}</div>
       <div class="cbase">Расчёт от базовой цены сайта: <b>${fmt(f.base)}</b></div><div class="calcs num" id="lotcalcs">${lotCalcs(f).map((c,i)=>lotCalc(c,f,i)).join('')}</div><p class="disclaim">Расчёты ориентировочные. Точный расчёт — на встрече в офисе продаж.</p>`:`<p class="intro">Для этого лота условия ещё не внесены.</p>`}
-      ${info.email?`<div class="note"><b>Отдел продаж ${esc(p.name)}:</b> <span class="sel-t">${esc(info.email)}</span></div>`:''}
     </div>
+    <div class="panel full">${mgrHtml(p.slug,true)}</div>
   </section>`;
   bindPdf(f);
 }
@@ -1048,6 +1061,8 @@ function openPlan(f){ const p=BY_SLUG[f.slug]; openGal(['plans/'+encodeURICompon
 
 /* ---------- routing ---------- */
 document.addEventListener('click',e=>{
+  if(e.target.closest('a[href^="tel:"]')) hit('call');
+  const cp=e.target.closest('[data-copy]'); if(cp){ const v=cp.dataset.copy, ok=()=>{cp.textContent='Скопировано'; setTimeout(()=>cp.textContent='Копировать',1800)}; try{navigator.clipboard.writeText(v).then(ok,()=>{cp.textContent=v})}catch(_){cp.textContent=v} return; }
   const dl=e.target.closest('a[download]:not([data-raw])'); if(dl){e.preventDefault(); e.stopPropagation(); const n=dl.getAttribute('download');
     fetch(dl.href).then(r=>r.blob()).then(bl=>{const u=URL.createObjectURL(bl), x=document.createElement('a'); x.href=u; x.download=n; x.dataset.raw='1'; document.body.appendChild(x); x.click(); x.remove(); setTimeout(()=>URL.revokeObjectURL(u),10000);}).catch(()=>{location.href=dl.href;}); return;}
   const ps=e.target.closest('[data-pgs]'); if(ps){e.stopPropagation(); const w=ps.closest('[data-pg]'); slide(w,+ps.dataset.pgs); return;}
