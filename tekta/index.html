@@ -502,6 +502,19 @@ td.r{font-weight:900;color:var(--accent)}
 .pgimg{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:18px;background:var(--surface)}
 .view{font-size:13px;color:var(--muted)}
 .pcard,.card{cursor:pointer}
+.pgwrap{position:relative;border-radius:18px;overflow:hidden}
+.pgwrap .pgimg{border-radius:0}
+.pgwrap .pjnav{width:34px;height:34px;font-size:19px}
+.pjgal{cursor:zoom-in}
+.gal{overflow:auto}
+.gal img.pl{background:#fff;padding:18px;cursor:zoom-in}
+.gal.zoomed{align-items:flex-start;justify-content:flex-start}
+.gal .gx,.gal .gp,.gal .gc,.gal .gdl{position:fixed!important}
+.gal .gc{background:rgba(1,46,69,.7);padding:5px 12px;border-radius:10px}
+.gal.zoomed img.pl{max-width:none;max-height:none;width:auto;cursor:zoom-out;margin:auto}
+.gal .gdl{position:absolute;width:auto;height:auto;border-radius:14px;padding:11px 18px;font-size:15px;text-decoration:none;background:var(--accent);color:#fff;font-weight:700;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:calc(16px + env(safe-area-inset-right,0px))}
+.planbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.dplan img{cursor:zoom-in}
 </style>
 
 <div class="shell">
@@ -525,6 +538,8 @@ const PROJ = [
  {slug:"pyzhevsky", name:"Пыжёвский", cls:"Делюкс", kind:"f", intro:"Клубный дом делюкс на Якиманке", place:"Москва, ЦАО, Якиманка, Пыжёвский переулок", metro:[["Третьяковская","#ED9121"]], lat:55.7393, lon:37.6232, site:"https://tekta.ru/"},
  {slug:"air", name:"AIR", cls:"Премиальный бизнес-центр", kind:"o", intro:"Офисы в премиальном бизнес-центре у парка Ходынское поле", place:"Москва, Ходынское поле", metro:[], lat:55.7900, lon:37.5360, site:"https://air.pro/"}
 ];
+/* Фото проектов — галереи со страниц проектов на tekta.ru */
+const GAL = {"era": ["img/era.webp", "img/era-g1.webp", "img/era-g2.webp", "img/era-g3.webp", "img/era-g4.webp", "img/era-g5.webp", "img/era-g6.webp", "img/era-g7.webp", "img/era-g8.webp"], "twelve": ["img/twelve.webp", "img/twelve-g1.webp", "img/twelve-g2.webp", "img/twelve-g3.webp", "img/twelve-g4.webp", "img/twelve-g5.webp", "img/twelve-g6.webp"], "ever": ["img/ever.webp", "img/ever-g1.webp", "img/ever-g2.webp", "img/ever-g3.webp", "img/ever-g4.webp", "img/ever-g5.webp", "img/ever-g6.webp", "img/ever-g7.webp", "img/ever-g8.webp", "img/ever-g9.webp", "img/ever-g10.webp", "img/ever-g11.webp", "img/ever-g12.webp"], "pyzhevsky": ["img/pyzhevsky.webp", "img/pyzhevsky-g1.webp", "img/pyzhevsky-g2.webp", "img/pyzhevsky-g3.webp", "img/pyzhevsky-g4.webp", "img/pyzhevsky-g5.webp"], "air": ["img/air.webp", "img/air-g1.webp", "img/air-g2.webp", "img/air-g3.webp", "img/air-g4.webp", "img/air-g5.webp", "img/air-g6.webp", "img/air-g7.webp"]};
 const BY_SLUG = Object.fromEntries(PROJ.map(p=>[p.slug,p]));
 let DATE = "", UPDATED = "", PINFO = {};
 
@@ -667,7 +682,7 @@ function home(){
 function pcard(p){
   const L=flatsOf(p.slug), st=stats(L), o=p.kind==='o';
   return `<article class="pcard" data-slug="${p.slug}">
-    <a href="#p-${p.slug}"><img class="pgimg" src="img/${p.slug}.webp" alt="${esc(p.name)}" loading="lazy"></a>
+    <div class="pgwrap" data-pg="${p.slug}"><img class="pgimg" src="${GAL[p.slug][0]}" alt="${esc(p.name)}" loading="lazy">${GAL[p.slug].length>1?`<button type="button" class="pjnav l" data-pgs="-1" aria-label="Предыдущее фото">‹</button><button type="button" class="pjnav r" data-pgs="1" aria-label="Следующее фото">›</button><span class="pjcnt">1 / ${GAL[p.slug].length}</span>`:''}</div>
     <div class="ptop"><div><span class="eyebrow" style="font-size:13px">${esc(p.cls)} · ${esc(p.place)}</span><h3>${esc(p.name)}</h3></div>
       <div class="cnt num"><b>${st.n}</b><small>${o?'офисов':'квартир'}</small></div></div>
     <p class="intro">${esc(p.intro)}</p>
@@ -697,15 +712,12 @@ function projHead(slug,p,L,st,blds){
   const finTxt=Object.entries(fins).sort((x,y)=>y[1]-x[1]).map(([t])=>t).join(', ')||'—';
   const ceils=[...new Set(L.map(f=>f.ceil).filter(Boolean))].sort();
   const info=PINFO[slug]||{};
-  const bcards=blds.map(b=>{const s=bldStats(L,b), on=state.bld===b;
-    return `<button type="button" class="bcard${on?' on':''}" data-bld="${esc(b)}">
-      <div class="bimg"><img src="img/${slug}.webp" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><span class="bcnt">${s.n} ${lotWord(slug,s.n)}</span></div>
-      <div class="bbody"><div class="brow"><b>${esc(b)}</b><span>${delTxt(s.d).replace(/^./,c=>c.toUpperCase())}</span></div>
-      <div class="brow num"><b class="bpr">от ${fmt(s.min)}</b><span>${String(s.amin).replace('.',',')}–${String(s.amax).replace('.',',')} м²${s.ff?' · '+s.ff+' эт.':''}</span></div></div></button>`}).join('');
   return `
   <div class="pjtop"><a class="btn btn-soft" href="#home">‹ Все проекты</a><a class="btn btn-soft" href="${p.site}" target="_blank" rel="noopener">Сайт ${esc(p.name)} ↗</a></div>
   <section class="pjhead">
-    <div class="pjgal"><img src="img/${slug}.webp" alt="${esc(p.name)}"></div>
+    <div class="pjgal" id="pjgal" data-pg="${slug}"><img class="pgimg" src="${GAL[slug][0]}" alt="${esc(p.name)}">
+      ${GAL[slug].length>1?`<button type="button" class="pjnav l" data-pgs="-1" aria-label="Предыдущее фото">‹</button><button type="button" class="pjnav r" data-pgs="1" aria-label="Следующее фото">›</button><span class="pjcnt">1 / ${GAL[slug].length}</span>`:''}
+      <button type="button" class="pjfull" data-pgfull="1"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>На весь экран</button></div>
     <div class="pjinfo">
       <div class="pjaddr">${esc(p.place)}</div>
       <h1 class="pjname">${esc(p.name)}</h1>
@@ -721,8 +733,7 @@ function projHead(slug,p,L,st,blds){
       <div class="fine pjmore">${o?'':'Отделка: '+esc(finTxt.toLowerCase())+' · '}${info.email?'отдел продаж: <span class="sel-t">'+esc(info.email)+'</span>':''}</div>
     </div>
   </section>
-  ${blds.length>1?`<div class="sechead"><h2>${o?'Офисы':'Квартиры'} по корпусам</h2><span class="fine">Нажмите на корпус, чтобы оставить только его</span></div>
-  <section class="bgrid">${bcards}</section>`:''}`;
+`;
 }
 function projectView(slug){
   const p=BY_SLUG[slug]; const L=flatsOf(slug); const st=stats(L), o=p.kind==='o';
@@ -788,7 +799,7 @@ function detail(f){
   app.innerHTML=`
   <div class="back-row"><a class="pill" href="#p-${p.slug}">‹ Все ${o?'офисы':'квартиры'} ${esc(p.name)}</a><a class="pill" href="${p.site}" target="_blank" rel="noopener">Сайт ${esc(p.name)} ↗</a></div>
   <section class="detail">
-    <div class="panel">${planBox(f,'dplan')}</div>
+    <div class="panel">${planBox(f,'dplan')}${f.img?`<div class="planbtns"><button type="button" class="btn btn-main" data-plan="${esc(f.id)}">Увеличить планировку</button><a class="btn btn-soft" href="plans/${encodeURIComponent(f.img)}" download="plan-${p.slug}-${esc(f.id)}.webp">Скачать планировку</a></div>`:''}</div>
     <div class="panel">
       <span class="eyebrow">${esc(p.name)} · ${esc(f.b)}${f.s?', секция '+esc(f.s):''}</span>
       <h1>${esc(RT(f))}, ${area(f.a)}</h1>
@@ -841,8 +852,33 @@ async function statsView(){
     <div class="tile t-sky" style="grid-column:auto"><b>${n(vals[1])}</b><span>заходов на сайт</span></div></section>`;
 }
 
+/* ---------- галереи и просмотр планировок ---------- */
+function slide(w,d){const L=GAL[w.dataset.pg]; let i=((+(w.dataset.i||0))+d+L.length)%L.length; w.dataset.i=i;
+  w.querySelector('img').src=L[i]; const c=w.querySelector('.pjcnt'); if(c) c.textContent=(i+1)+' / '+L.length;}
+let SX=null;
+document.addEventListener('touchstart',e=>{const w=e.target.closest('[data-pg]'); SX=w?[w,e.touches[0].clientX]:null;},{passive:true});
+document.addEventListener('touchend',e=>{if(!SX) return; const dx=e.changedTouches[0].clientX-SX[1]; if(Math.abs(dx)>40){slide(SX[0],dx<0?1:-1);} SX=null;});
+function openGal(list,i,opt={}){
+  let k=i; const ov=document.createElement('div'); ov.className='gal'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label',opt.plan?'Планировка':'Галерея');
+  const draw=()=>{ov.classList.remove('zoomed'); ov.innerHTML=`<img class="${opt.plan?'pl':''}" src="${list[k]}" alt="${opt.alt||''}"><button type="button" class="gx" aria-label="Закрыть">✕</button>${list.length>1?`<button type="button" class="gp gl" aria-label="Назад">‹</button><button type="button" class="gp gr" aria-label="Вперёд">›</button><span class="gc">${k+1} / ${list.length}</span>`:''}${opt.plan?`<a class="gdl" href="${list[k]}" download="${esc(opt.name||'plan')}.webp">⬇ Скачать</a><span class="gc">Нажмите на планировку, чтобы увеличить или уменьшить</span>`:''}`;
+    ov.querySelector('.gx').onclick=close; const l=ov.querySelector('.gl'), r=ov.querySelector('.gr'); if(l){l.onclick=e=>{e.stopPropagation();k=(k-1+list.length)%list.length;draw()}; r.onclick=e=>{e.stopPropagation();k=(k+1)%list.length;draw()};}
+    if(opt.plan){const im=ov.querySelector('img'); im.onclick=e=>{e.stopPropagation(); const z=ov.classList.toggle('zoomed'); if(z){const r=im.getBoundingClientRect(); ov.scrollTo((im.naturalWidth-innerWidth)/2,(im.naturalHeight-innerHeight)/2);} };}};
+  const key=e=>{if(e.key==='Escape') close(); if(e.key==='ArrowLeft'&&list.length>1){k=(k-1+list.length)%list.length;draw()} if(e.key==='ArrowRight'&&list.length>1){k=(k+1)%list.length;draw()}};
+  function close(){ov.remove();document.removeEventListener('keydown',key);document.body.classList.remove('noscroll');}
+  ov.addEventListener('click',e=>{if(e.target===ov) close();}); document.addEventListener('keydown',key); document.body.classList.add('noscroll');
+  draw(); document.body.appendChild(ov); ov.querySelector('.gx').focus();
+}
+function openPlan(f){ const p=BY_SLUG[f.slug]; openGal(['plans/'+encodeURIComponent(f.img)],0,{plan:true,alt:'Планировка: '+RT(f)+', '+area(f.a),name:'plan-'+p.slug+'-'+f.id}); }
+
 /* ---------- routing ---------- */
 document.addEventListener('click',e=>{
+  const dl=e.target.closest('a[download]:not([data-raw])'); if(dl){e.preventDefault(); e.stopPropagation(); const n=dl.getAttribute('download');
+    fetch(dl.href).then(r=>r.blob()).then(bl=>{const u=URL.createObjectURL(bl), x=document.createElement('a'); x.href=u; x.download=n; x.dataset.raw='1'; document.body.appendChild(x); x.click(); x.remove(); setTimeout(()=>URL.revokeObjectURL(u),10000);}).catch(()=>{location.href=dl.href;}); return;}
+  const ps=e.target.closest('[data-pgs]'); if(ps){e.stopPropagation(); const w=ps.closest('[data-pg]'); slide(w,+ps.dataset.pgs); return;}
+  const pf=e.target.closest('[data-pgfull]'); if(pf){const w=pf.closest('[data-pg]'); openGal(GAL[w.dataset.pg],+(w.dataset.i||0)); return;}
+  const pl=e.target.closest('[data-plan]'); if(pl){const f=FL.find(x=>x.id===pl.dataset.plan); if(f) openPlan(f); return;}
+  const dimg=e.target.closest('.dplan img'); if(dimg){const f=FL.find(x=>location.hash==='#kv-'+x.id); if(f) openPlan(f); return;}
+  const pjg=e.target.closest('#pjgal'); if(pjg&&!e.target.closest('button')){openGal(GAL[pjg.dataset.pg],+(pjg.dataset.i||0)); return;}
   /* вся карточка ЖК или квартиры — кликабельная (кроме кнопок и ссылок внутри) */
   if(!e.target.closest('a,button,select,input')){
     const pc=e.target.closest('.pcard[data-slug]'); if(pc){location.hash='p-'+pc.dataset.slug; return;}

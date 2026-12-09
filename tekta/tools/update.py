@@ -93,7 +93,19 @@ def guess_plans(slug, o):
     return [base + f'b{k}-s{s}-f{f}-p{nv}.svg', base + f'b{k}-s{s}-f{f}-p{pn}.svg', base + f'{k}_{f}_{pn}.svg']
 
 
-def to_webp(raw, out, dark=False):
+INK = b'#22303f'  # стены и подписи
+ROOM = b'#ffffff'  # заливка комнат
+
+
+def recolor(raw):
+    """На tekta.ru планировка — белые стены на синей заливке. Делаем классический вид:
+    белые комнаты, тёмные стены и подписи."""
+    raw = re.sub(rb'#(?:fff|FFF|ffffff|FFFFFF)\b', b'@@INK@@', raw)
+    raw = re.sub(rb'#4[23]5[67]8[89]\b', ROOM, raw, flags=re.I)
+    return raw.replace(b'@@INK@@', INK)
+
+
+def to_webp(raw, out):
     from PIL import Image
     import cairosvg
     head = raw[:600].decode('utf-8', 'ignore')
@@ -101,19 +113,18 @@ def to_webp(raw, out, dark=False):
         vb = re.search(rb'viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)', raw)
         if vb:  # у планировок AIR внешний <svg> без размеров — берём их из viewBox
             raw = raw.replace(b'<svg ', b'<svg width="%s" height="%s" ' % (vb.group(1), vb.group(2)), 1)
-    png = cairosvg.svg2png(bytestring=raw, output_width=1000)
+    png = cairosvg.svg2png(bytestring=recolor(raw), output_width=1800)
     im = Image.open(io.BytesIO(png)).convert('RGBA')
-    # у AIR стены белые на прозрачном фоне — кладём на тёмную подложку, как на tekta.ru
-    bg = Image.new('RGBA', im.size, (125, 139, 176, 255) if dark else (255, 255, 255, 255))
+    bg = Image.new('RGBA', im.size, (255, 255, 255, 255))
     bg.alpha_composite(im)
     im = bg.convert('RGB')
-    box = im.getbbox() if dark else im.point(lambda v: 255 if v > 245 else 0).convert('L').point(lambda v: 255 - v).getbbox()
+    box = im.point(lambda v: 255 if v > 245 else 0).convert('L').point(lambda v: 255 - v).getbbox()
     if box:
         im = im.crop(box)
-    im.thumbnail((760, 560))
-    canvas = Image.new('RGB', (800, 600), (255, 255, 255))
-    canvas.paste(im, ((800 - im.width) // 2, (600 - im.height) // 2))
-    canvas.save(out, 'WEBP', quality=74)
+    im.thumbnail((1520, 1140))
+    canvas = Image.new('RGB', (1600, 1200), (255, 255, 255))
+    canvas.paste(im, ((1600 - im.width) // 2, (1200 - im.height) // 2))
+    canvas.save(out, 'WEBP', quality=82)
 
 
 def fetch_plan(slug, o, code, plans_dir):
@@ -129,7 +140,7 @@ def fetch_plan(slug, o, code, plans_dir):
             raw = get(SITE + src, tries=1)
             if b'<svg' not in raw[:3000]:
                 continue
-            to_webp(raw, path, dark=b'#FFFFFF' in raw and b'fill:#' not in raw.replace(b'fill:#FFFFFF', b''))
+            to_webp(raw, path)
             time.sleep(0.2)
             return name
         except Exception:  # noqa: BLE001
