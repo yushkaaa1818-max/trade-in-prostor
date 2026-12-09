@@ -1,0 +1,44 @@
+name: Обновление лотов Текты
+
+on:
+  schedule:
+    # 10:00, 15:00 и 21:00 по Москве (UTC+3)
+    - cron: '27 7,12,18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tekta-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Установить зависимости
+        run: pip install pillow cairosvg
+
+      - name: Выгрузить лоты из фидов Текты
+        run: python3 tekta/tools/update.py
+
+      - name: Сохранить изменения
+        run: |
+          git config user.name "tekta-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tekta/flats.json tekta/plans
+          if git diff --cached --quiet; then
+            echo "Изменений нет"
+          else
+            git commit -m "Текта: автообновление лотов"
+            git pull --rebase
+            git push
+          fi

@@ -1,0 +1,244 @@
+"""Обновление квартир Текты для сайта «Текта для агентов».
+
+Запуск из корня репозитория: python3 tekta/tools/update.py
+Скачивает XML-фиды Текты (tekta.ru/xml/...), берёт квартиры и офисы
+в статусе «Свободен» (в продаже) и «Устная/Платная бронь» (помечаются bk:1)
+докачивает планировки новых лотов в tekta/plans/ (со страниц этажей tekta.ru)
+и пересобирает tekta/flats.json.
+Если фид не скачался или по проекту нет ни одного лота в продаже,
+файл не меняется.
+"""
+import datetime
+import html
+import io
+import json
+import re
+import os
+import sys
+import time
+import urllib.request
+import xml.etree.ElementTree as ET
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+FEEDS = {
+    'twelve': 'https://tekta.ru/xml/twelve/twelve.xml',
+    'era': 'https://tekta.ru/xml/era/Era.xml',
+    'ever': 'https://tekta.ru/xml/ever/ever.xml',
+    'air': 'https://tekta.ru/xml/air/AIR2.xml',
+    'pyzhevsky': 'https://tekta.ru/xml/Pyzhevsky/Pyzhevsky.xml',
+}
+SALE = {'Свободен'}
+BOOKED = {'Устная бронь', 'Платная бронь'}
+TYPES = {'Квартира', 'Офис'}
+FEATURES = [  # поле фида -> метка на сайте
+    ('IntMasterBedroom', 'Мастер-спальня'), ('IntTerrace', 'Терраса'), ('IntTer1', 'Терраса'),
+    ('IntTerassa2', 'Терраса'), ('IntFrenchBalcony', 'Французский балкон'), ('IntLoggia', 'Лоджия'),
+    ('IntCornerGlazing', 'Угловое остекление'), ('IntTopFloor', 'Верхний этаж'), ('IntPenthouse', 'Пентхаус'),
+    ('IntLevel2', 'Двухуровневая'), ('IntDoubleFloor', 'Двухуровневая'), ('IntCityHouse', 'Сити-хаус'),
+    ('IntSauna', 'Сауна'), ('IntBathWindow', 'Окно в ванной'), ('IntWinterGarden', 'Зимний сад'),
+    ('Int2Shine', 'Двусторонняя ориентация'), ('IntSeparateInput', 'Отдельный вход'),
+    ('IntParkingSpaceGift', 'Машиноместо в подарок'),
+]
+UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36'
+
+
+def get(url, tries=4):
+    last = None
+    for attempt in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': UA})
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return r.read()
+        except Exception as e:  # noqa: BLE001
+            last = e
+            if getattr(e, 'code', None) == 404:
+                break
+            if attempt + 1 < tries:
+                time.sleep(3 * (attempt + 1))
+    raise RuntimeError(f'Не удалось получить {url}: {last}')
+
+
+SITE = 'https://tekta.ru'
+FLOORS = {}
+
+
+def floor_plans(slug, k, s, f):
+    """Код лота -> путь к SVG-планировке со страницы этажа на tekta.ru."""
+    key = (slug, k, s, f)
+    if key not in FLOORS:
+        res = {}
+        try:
+            page = get(f'{SITE}/projects/{slug}/plans/korpus{k}/section{s}/floor{f}', tries=2).decode('utf-8', 'ignore')
+            for m in re.finditer(r'"(&#x5B;&#x7B;&quot;svg[^"]*)"', page):
+                try:
+                    data = json.loads(html.unescape(m.group(1)))
+                except ValueError:
+                    continue
+                for blk in data:
+                    for it in blk.get('items', []):
+                        x = it.get('data', {})
+                        if x.get('code') and x.get('img'):
+                            res[x['code']] = x['img']
+        except Exception as e:  # noqa: BLE001
+            print('Страница этажа не открылась', key, e)
+        FLOORS[key] = res
+        time.sleep(0.3)
+    return FLOORS[key]
+
+
+def guess_plans(slug, o):
+    k, s, f = o.findtext('Korpusnumber'), o.findtext('IntSection'), o.findtext('IntStorey')
+    pn, nv = o.findtext('IntProjectNumber'), o.findtext('IntNumberOnVenue')
+    base = f'/uploads/projects/{slug}/apartments/'
+    return [base + f'b{k}-s{s}-f{f}-p{nv}.svg', base + f'b{k}-s{s}-f{f}-p{pn}.svg', base + f'{k}_{f}_{pn}.svg']
+
+
+def to_webp(raw, out, dark=False):
+    from PIL import Image
+    import cairosvg
+    head = raw[:600].decode('utf-8', 'ignore')
+    if not re.search(r'<svg[^>]*\swidth=', head.split('>', 1)[0] + '>'):
+        vb = re.search(rb'viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)', raw)
+        if vb:  # у планировок AIR внешний <svg> без размеров — берём их из viewBox
+            raw = raw.replace(b'<svg ', b'<svg width="%s" height="%s" ' % (vb.group(1), vb.group(2)), 1)
+    png = cairosvg.svg2png(bytestring=raw, output_width=1000)
+    im = Image.open(io.BytesIO(png)).convert('RGBA')
+    # у AIR стены белые на прозрачном фоне — кладём на тёмную подложку, как на tekta.ru
+    bg = Image.new('RGBA', im.size, (125, 139, 176, 255) if dark else (255, 255, 255, 255))
+    bg.alpha_composite(im)
+    im = bg.convert('RGB')
+    box = im.getbbox() if dark else im.point(lambda v: 255 if v > 245 else 0).convert('L').point(lambda v: 255 - v).getbbox()
+    if box:
+        im = im.crop(box)
+    im.thumbnail((760, 560))
+    canvas = Image.new('RGB', (800, 600), (255, 255, 255))
+    canvas.paste(im, ((800 - im.width) // 2, (600 - im.height) // 2))
+    canvas.save(out, 'WEBP', quality=74)
+
+
+def fetch_plan(slug, o, code, plans_dir):
+    """Сохраняет планировку лота в plans/<код>.webp. Возвращает имя файла или None."""
+    name = code + '.webp'
+    path = os.path.join(plans_dir, name)
+    if os.path.exists(path):
+        return name
+    k, s, f = o.findtext('Korpusnumber'), o.findtext('IntSection'), o.findtext('IntStorey')
+    known = floor_plans(slug, k, s, f).get(code)
+    for src in ([known] if known else []) + guess_plans(slug, o):
+        try:
+            raw = get(SITE + src, tries=1)
+            if b'<svg' not in raw[:3000]:
+                continue
+            to_webp(raw, path, dark=b'#FFFFFF' in raw and b'fill:#' not in raw.replace(b'fill:#FFFFFF', b''))
+            time.sleep(0.2)
+            return name
+        except Exception:  # noqa: BLE001
+            continue
+    return None
+
+
+def num(x, default=0.0):
+    try:
+        return float((x or '').replace(',', '.').replace(' ', ''))
+    except ValueError:
+        return default
+
+
+def delivery(iso, today):
+    if not iso:
+        return 'Сдан'
+    if iso[:10] <= today:
+        return 'Сдан'
+    y, m = int(iso[:4]), int(iso[5:7])
+    return f'{(m - 1) // 3 + 1} квартал {y}'
+
+
+def ceil_txt(x):
+    x = (x or '').strip()
+    if not x:
+        return None
+    parts = []
+    for p in x.split('/'):
+        v = num(p)
+        parts.append(f'{v:.2f}'.rstrip('0').rstrip('.').replace('.', ',') if v else p.strip())
+    return '/'.join(parts)
+
+
+def conv(o, slug, kmeta, today, plans_dir):
+    typ = o.findtext('ObjectType')
+    base = round(num(o.findtext('IntCost')))
+    site = round(num(o.findtext('IntDiscountedCostForSite')))
+    if not site or site >= base:
+        site = base
+    k = o.findtext('Korpus') or ''
+    kn = o.findtext('Korpusnumber') or k
+    rm = (o.findtext('Roominess') or '').strip()
+    rooms = int(num(o.findtext('IntRoomCount'))) if o.findtext('IntRoomCount') else None
+    if rm == 'С':
+        rooms = 0
+    tags = []
+    for f, label in FEATURES:
+        if (o.findtext(f) or '0').strip() not in ('0', '') and label not in tags:
+            tags.append(label)
+    fin = (o.findtext('IntDecorationType') or '').strip()
+    fin = {'WB': 'White box'}.get(fin, fin)
+    d = dict(
+        id=o.findtext('ObjectIntName') or o.findtext('officeIntName'), slug=slug,
+        t='o' if typ == 'Офис' else 'f', b=f'Корпус {kn}', s=o.findtext('IntSection') or '',
+        fl=int(num(o.findtext('IntStorey'))), ff=kmeta['floors'].get(k) or None,
+        n=o.findtext('IntProjectNumber') or '', r=rooms, rl=rm or None,
+        ot=(o.findtext('IntOfficeType') or '').strip() or None,
+        a=num(o.findtext('IntProjectedArea')), base=base, site=site,
+        dp=round(num(o.findtext('IntDiscountSitePercentage'))) if site < base else 0,
+        d=delivery(kmeta['date'].get(k), today), fin=fin or None,
+        ceil=ceil_txt(o.findtext('IntCeilingHeight')),
+        view=(o.findtext('IntViewCharacteristic') or '').strip() or None, tags=tags,
+    )
+    d['img'] = fetch_plan(slug, o, d['id'], plans_dir)
+    if o.findtext('Status') in BOOKED:
+        d['bk'] = 1
+    return d
+
+
+def main():
+    msk = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=3)
+    today = msk.strftime('%Y-%m-%d')
+    flats_path = os.path.join(ROOT, 'flats.json')
+    plans_dir = os.path.join(ROOT, 'plans')
+    os.makedirs(plans_dir, exist_ok=True)
+    old_ids = set()
+    if os.path.exists(flats_path):
+        old_ids = {f['id'] for f in json.load(open(flats_path, encoding='utf-8'))['flats']}
+    flats, report, projects = [], [], {}
+    for slug, url in FEEDS.items():
+        root = ET.fromstring(get(url))
+        proj = root.find('project')
+        kmeta = {'date': {}, 'floors': {}}
+        for k in root.iter('korpus'):
+            kmeta['date'][k.findtext('IntTradeName')] = (k.findtext('IntCheckInDate') or '').strip()
+        objs = [el for el in root.iter() if el.find('ObjectType') is not None]
+        for o in objs:
+            k = o.findtext('Korpus')
+            kmeta['floors'][k] = max(kmeta['floors'].get(k, 0), int(num(o.findtext('IntStorey'))))
+        items = [conv(o, slug, kmeta, today, plans_dir) for o in objs
+                 if o.findtext('ObjectType') in TYPES and o.findtext('Status') in SALE | BOOKED]
+        if not any(not x.get('bk') for x in items):
+            print(f'Нет лотов в продаже по проекту {slug} — обновление остановлено')
+            sys.exit(1)
+        projects[slug] = {'sync': (proj.findtext('SyncDate') or '').strip(),
+                          'email': (proj.findtext('IntEmailOfSalesDepartment') or '').strip(),
+                          'site': (proj.findtext('IntProjectSite') or '').strip()}
+        flats += items
+        ids = {x['id'] for x in items}
+        report.append(f'{slug}: в продаже {sum(1 for x in items if not x.get("bk"))}, '
+                      f'в брони {sum(1 for x in items if x.get("bk"))}, новых {len(ids - old_ids)}, '
+                      f'без планировки {sum(1 for x in items if not x["img"])}')
+    json.dump({'date': msk.strftime('%d.%m.%Y'), 'updated': msk.strftime('%d.%m.%Y %H:%M'),
+               'projects': projects, 'flats': flats},
+              open(flats_path, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('\n'.join(report))
+    print('Всего лотов:', len(flats))
+
+
+if __name__ == '__main__':
+    main()
