@@ -515,6 +515,12 @@ td.r{font-weight:900;color:var(--accent)}
 .gal .gdl{position:absolute;width:auto;height:auto;border-radius:14px;padding:11px 18px;font-size:15px;text-decoration:none;background:var(--accent);color:#fff;font-weight:700;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:calc(16px + env(safe-area-inset-right,0px))}
 .planbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .dplan img{cursor:zoom-in}
+.tsched{display:flex;flex-direction:column;gap:0}
+.tsched .cap{font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.tsched .rate .v{color:var(--ink);font-size:15px}
+.tcalc{background:var(--accent-soft);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.tcalc .rate{border-top:1px dashed #f3c9a0}
+.tcalc .rate .v{color:var(--ink)}
 </style>
 
 <div class="shell">
@@ -546,8 +552,24 @@ let DATE = "", UPDATED = "", PINFO = {};
 /* ---------- Условия реализации ----------
    Пока пусто: условия добавим позже. Формат — как на сайте Брусники:
    {sec:"Рассрочка", sub:"...", hi:"от ПВ 10%", cards:[{p:["era"], title:"...", who:"...", kv:[["ПВ","20%"]]}]} */
-const T = [];
-const HOOK = {};
+const ERA1 = '1 квартал 2027'; /* срок сдачи 1 очереди ЭРА (корпуса 1–3) */
+const T = [
+ {sec:"Рассрочка", sub:"Без удорожания · ЭРА, 1 очередь", hi:"ПВ от 30%", cards:[
+   {p:["era"], q:ERA1, title:"ЭРА, 1 очередь · Рассрочка длинная", who:"Рассрочка · длинная",
+    kv:[["Первоначальный взнос","от 30%"],["Срок","до 30.03.2028"],["Ежемесячный платёж","250 000 ₽"],["Для квартир до 50 м²","150 000 ₽ в месяц"]],
+    sched:[["до 30.06.2027 · промежуточный","20%"],["до 30.12.2027 · промежуточный","30%"],["30.03.2028 · остаток",""]],
+    pv:30, mon:250000, monSmall:150000, smallA:50}
+ ]}
+];
+const HOOK = {era:["Рассрочка ПВ 30% · 1 очередь"]};
+const appliesTo = (c,slug,d) => c.p.includes(slug) && (!c.q || !d || c.q===d);
+function termCard(c,f){
+  let body=c.kv?`<dl class="tkv">${c.kv.map(k=>`<dt>${k[0]}</dt><dd>${k[1]}</dd>`).join('')}</dl>`:'';
+  if(c.sched) body+=`<div class="tsched"><span class="cap">График</span>${c.sched.map(r=>`<div class="rate"><span>${r[0]}</span><span class="v">${r[1]}</span></div>`).join('')}</div>`;
+  if(f&&c.pv){ const pv=Math.round(f.final*c.pv/100), small=f.a<=c.smallA, m=small?c.monSmall:c.mon;
+    body+=`<div class="tcalc num"><b>Расчёт для этой квартиры</b><div class="rate"><span>Первоначальный взнос ${c.pv}%</span><span class="v">${fmt(pv)}</span></div><div class="rate"><span>Ежемесячный платёж${small?' (до '+c.smallA+' м²)':''}</span><span class="v">${fmt(m)}</span></div></div>`; }
+  return `<article class="tcard"><div><div class="who">${c.who}</div><h4>${c.title}</h4></div>${body}${c.warn?`<div class="warn">${c.warn}</div>`:''}</article>`;
+}
 
 /* ---------- helpers ---------- */
 const fmt = v => v==null ? '—' : Math.round(v).toLocaleString('ru-RU').replace(/\s/g,' ')+' ₽';
@@ -659,7 +681,7 @@ function home(){
       <span class="eyebrow">Текта Групп · Москва</span>
       <h1>Что обязательно нужно продавать и покупать</h1>
       <p>Квартиры в ЭРА, TWELVE, EVER, Пыжёвском и офисы в бизнес-центре AIR. Цены и наличие — из фидов застройщика.</p>
-      <div class="hero-note"><b>Условия реализации</b> (ипотека, рассрочки, скидка агента) скоро появятся в отдельном разделе.</div>
+      <div class="hero-note"><b>Рассрочка в ЭРА, 1 очередь:</b> ПВ от 30%, платёж 250 000 ₽/мес (до 50 м² — 150 000 ₽), до 30.03.2028. <a href="#terms">Все условия ›</a></div>
       <div class="hero-note" style="margin-top:0"><b>Как читать цены:</b> зачёркнутая — базовая цена, крупная — цена со скидкой сайта (если скидки нет — базовая).</div>
     </div>
     <div class="tiles">
@@ -747,6 +769,7 @@ function projectView(slug){
   const chip=(key,val,label,count)=>`<button class="chip" data-k="${key}" data-v="${esc(val)}" aria-pressed="${key==='room'?(val==='all'?!state.room.length:state.room.includes(String(val))):String(state[key])===String(val)}">${label}${count!=null?` <i>${count}</i>`:''}</button>`;
   app.innerHTML = `
   ${projHead(slug,p,L,st,blds)}
+  ${(()=>{const tc=[]; T.forEach(x=>x.cards.forEach(c=>{if(c.p.includes(slug)) tc.push(c)})); return tc.length?`<div class="sechead"><h2>Условия реализации</h2><a class="fine" href="#terms">Все условия ›</a></div><section class="cards">${tc.map(c=>termCard(c)).join('')}</section>`:'';})()}
   <div id="flist" class="sechead"><h2>Выберите ${o?'офис':'квартиру'}</h2><span class="fine">${esc(p.name)} · цены из фида на ${UPDATED||DATE}</span></div>
   <section class="filters">
     ${o?'':chip('room','all','Все',L.length)+st.rooms.map(([r,n])=>chip('room',String(r),r===0?'Студии':r===4?'4+':r+'-комн.',n)).join('')}
@@ -820,26 +843,33 @@ function detail(f){
     </div>
     <div class="panel full">
       <h3>Условия реализации для этого лота</h3>
-      <p class="intro">Условия реализации Текты ещё не внесены — добавим позже.</p>
+      ${(()=>{const tc=[]; T.forEach(sec=>sec.cards.forEach(c=>{if(appliesTo(c,f.slug,f.d)) tc.push(c)})); return tc.length?`<div class="cards">${tc.map(c=>termCard(c,f)).join('')}</div>`:`<p class="intro">Для этого лота условия ещё не внесены.</p>`;})()}
       ${info.email?`<div class="note"><b>Отдел продаж ${esc(p.name)}:</b> <span class="sel-t">${esc(info.email)}</span></div>`:''}
     </div>
   </section>`;
 }
 
 /* ---------- TERMS ---------- */
+let tfilter='all';
 function terms(){
+  const secs=T.map((x,i)=>({...x,i,cs:x.cards.filter(c=>tfilter==='all'||c.p.includes(tfilter))}));
+  const withT=PROJ.filter(p=>T.some(x=>x.cards.some(c=>c.p.includes(p.slug))));
   app.innerHTML=`
   <section class="hero">
     <div class="hero-main">
       <span class="eyebrow">Текта Групп · формы оплаты</span>
       <h1>Условия реализации</h1>
-      <p>Раздел пока пустой: ипотечные программы, рассрочки и скидку агента по проектам Текты добавим позже.</p>
+      <p>Программы по проектам Текты. По остальным проектам условия добавим позже.</p>
     </div>
-    <div class="tiles">${PROJ.map((p,k)=>`<a class="tile ${['t-sky','t-peach','t-lav','t-mint','t-sky'][k]}" href="#p-${p.slug}" style="grid-column:span ${k<2?3:2}"><b style="font-size:24px">${esc(p.name)}</b><span>условия уточняются</span></a>`).join('')}</div>
+    <div class="tiles">${PROJ.map((p,k)=>{const n=T.reduce((a,x)=>a+x.cards.filter(c=>c.p.includes(p.slug)).length,0);
+      return `<a class="tile ${['t-sky','t-peach','t-lav','t-mint','t-sky'][k]}" href="#p-${p.slug}" style="grid-column:span ${k<2?3:2}"><b style="font-size:clamp(17px,1.5vw,22px);overflow-wrap:normal;hyphens:none">${esc(p.name)}</b><span>${n?(HOOK[p.slug]||[n+' программа']).join(', '):'условия уточняются'}</span></a>`}).join('')}</div>
   </section>
+  ${withT.length>1?`<section class="filters">${[['all','Все проекты'],...withT.map(p=>[p.slug,p.name])].map(([v,n])=>`<button class="chip" data-t="${v}" aria-pressed="${tfilter===v}">${esc(n)}</button>`).join('')}</section>`:''}
+  ${secs.filter(x=>x.cs.length).map(x=>`<section class="panel block"><div class="blkhead"><span class="blknum">${x.cs.length}</span><div><h2>${x.sec}</h2><span class="fine">${x.sub}</span></div><span class="blkhi">${x.hi}</span></div><div class="cards">${x.cs.map(c=>termCard(c)).join('')}</div></section>`).join('')}
   <section class="panel"><h3>Контакты отделов продаж</h3><div class="cgrid">
     ${PROJ.map(p=>`<div><small>${esc(p.name)}</small><span class="sel-t">${esc((PINFO[p.slug]||{}).email||'—')}</span></div>`).join('')}
   </div></section>`;
+  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tfilter=b.dataset.t;terms()});
 }
 
 /* ---------- статистика ---------- */
