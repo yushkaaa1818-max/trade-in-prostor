@@ -202,7 +202,7 @@ h1{font-family:var(--display);font-weight:400;font-size:clamp(26px,3.4vw,34px);m
     <span class="internal">Для агентов · скидка 5% от цены сайта</span>
   </header>
   <main id="app"></main>
-  <p class="foot">Наличие и цены сайта ЛСР проверены 09.12.2026 в 13:49 Скидка 5% — от застройщика, на сайте ЛСР её нет.<br>Итоговая цена = красная цена сайта −5%. Перед бронью сверяйте наличие и цену у застройщика.<br><a href="#stats">Статистика сайта (для владельца)</a></p>
+  <p class="foot">Наличие и цены сайта ЛСР проверены 10.12.2026 в 00:05 Скидка 5% — от застройщика, на сайте ЛСР её нет.<br>Итоговая цена = красная цена сайта −5%. Перед бронью сверяйте наличие и цену у застройщика.<br><a href="#stats">Статистика сайта (для владельца)</a></p>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -232,9 +232,7 @@ const RAW = `316|S|N|22.8|26|17664847|24935562|200524|1
 1385|1|N|41.5|23|25963603|36679692|201593|1
 916|1|N|41.6|23|25989891|36716908|201124|1
 924|1|N|42.3|23|26663593|37670307|201132|1
-1393|1|N|42.4|23|26689612|37707083|201601|1
-1200|1|F|38.5|28|27463667|38802533|201408|https://cdn.static.lsr.ru/upload/resize_cache/kelnik.estate/485/5ggmcu9fw8ba3ghp0awp1ft2yadj9lcp/720_480_0/1eA-42-28.png
-1204|1|F|43.5|28|31007235|43817289|201412|https://cdn.static.lsr.ru/upload/resize_cache/kelnik.estate/e3e/in6hstdr4478j1ykjhhzo7nvr4dutb7p/720_480_0/1eO-6-28.png`;
+1393|1|N|42.4|23|26689612|37707083|201601|1`;
 
 // С 08.12.2026 скидки из списка застройщика отменены: у всех квартир только −5% от цены сайта (EXTRA).
 const DISC = {};
@@ -291,7 +289,7 @@ function listView(){
     </div>
     <div class="tiles">
       <div class="tile t-blue"><b>${FLATS.length}</b><span>квартир в продаже</span></div>
-      <div class="tile t-peach"><b class="num">${mln(Math.min(...finals))}–${mln(Math.max(...finals))} млн ₽</b><span>итоговые цены на 09.12.2026</span></div>
+      <div class="tile t-peach"><b class="num">${mln(Math.min(...finals))}–${mln(Math.max(...finals))} млн ₽</b><span>итоговые цены на 10.12.2026</span></div>
       <div class="tile t-sky"><b>${cnt('S')}</b><span>Студии</span></div>
       <div class="tile t-lav"><b>${cnt('1')}</b><span>1-комн. евро</span></div>
       <div class="tile t-mint"><b>${cnt('2')}</b><span>2-комн. евро</span></div>
