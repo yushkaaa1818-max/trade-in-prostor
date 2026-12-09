@@ -553,22 +553,30 @@ let DATE = "", UPDATED = "", PINFO = {};
    Пока пусто: условия добавим позже. Формат — как на сайте Брусники:
    {sec:"Рассрочка", sub:"...", hi:"от ПВ 10%", cards:[{p:["era"], title:"...", who:"...", kv:[["ПВ","20%"]]}]} */
 const ERA1 = '1 квартал 2027'; /* срок сдачи 1 очереди ЭРА (корпуса 1–3) */
+const ALL = ["era","twelve","ever","pyzhevsky"]; /* жилые проекты; AIR — коммерция, ипотеки нет */
+const ann=(L,ratePct,months)=>{const r=ratePct/1200; return r? L*r/(1-Math.pow(1+r,-months)) : L/months;};
 const T = [
+ {sec:"Субсидированная ипотека", sub:"Совкомбанк · все жилые проекты, кроме коммерции AIR · от базовой цены сайта", hi:"4,4%", cards:[
+   {p:ALL, title:"Субсидированная ставка 4,4% — без удорожания", who:"Ипотека · Совкомбанк",
+    kv:[["Банк","Совкомбанк"],["Ставка","4,4% — для всех, даже без детей"],["Льготный период","18 месяцев"],["Первоначальный взнос","от 20,1%"],["Цена","от базовой цены сайта, скидка сайта не действует"]],
+    note:"Подробный расчёт — на встрече.",
+    calc:P=>{const pv=Math.round(P*0.201), L=P-pv; return [["Первоначальный взнос 20,1%",fmt(pv)],["Сумма кредита",fmt(L)],["Платёж в льготный период, 4,4% (срок 30 лет — для ориентира)",fmt(ann(L,4.4,360))]];}}
+ ]},
  {sec:"Рассрочка", sub:"От базовой цены сайта · ЭРА, 1 очередь", hi:"ПВ от 30%", cards:[
    {p:["era"], q:ERA1, title:"ЭРА, 1 очередь · Рассрочка длинная", who:"Рассрочка · длинная",
     kv:[["Первоначальный взнос","от 30%"],["Срок","до 30.03.2028"],["Ежемесячный платёж","250 000 ₽"],["Для квартир до 50 м²","150 000 ₽ в месяц"],["Цена","от базовой цены сайта, скидка сайта не действует"]],
     sched:[["до 30.06.2027 · промежуточный","20%"],["до 30.12.2027 · промежуточный","30%"],["30.03.2028 · остаток",""]],
-    pv:30, mon:250000, monSmall:150000, smallA:50}
+    calc:(P,f)=>{const small=f.a<=50; return [["Первоначальный взнос 30%",fmt(Math.round(P*0.3))],["Ежемесячный платёж"+(small?" (до 50 м²)":""),fmt(small?150000:250000)]];}}
  ]}
 ];
-const HOOK = {era:["Рассрочка ПВ 30% · 1 очередь"]};
+const HOOK = {era:["Ипотека 4,4%","Рассрочка ПВ 30% · 1 очередь"], twelve:["Ипотека 4,4%"], ever:["Ипотека 4,4%"], pyzhevsky:["Ипотека 4,4%"]};
 const appliesTo = (c,slug,d) => c.p.includes(slug) && (!c.q || !d || c.q===d);
 function termCard(c,f){
   let body=c.kv?`<dl class="tkv">${c.kv.map(k=>`<dt>${k[0]}</dt><dd>${k[1]}</dd>`).join('')}</dl>`:'';
   if(c.sched) body+=`<div class="tsched"><span class="cap">График</span>${c.sched.map(r=>`<div class="rate"><span>${r[0]}</span><span class="v">${r[1]}</span></div>`).join('')}</div>`;
-  if(f&&c.pv){ const P=f.base, pv=Math.round(P*c.pv/100), small=f.a<=c.smallA, m=small?c.monSmall:c.mon;
-    body+=`<div class="tcalc num"><b>Расчёт для этой квартиры</b><div class="rate"><span>Базовая цена сайта</span><span class="v">${fmt(P)}</span></div><div class="rate"><span>Первоначальный взнос ${c.pv}%</span><span class="v">${fmt(pv)}</span></div><div class="rate"><span>Ежемесячный платёж${small?' (до '+c.smallA+' м²)':''}</span><span class="v">${fmt(m)}</span></div></div>`; }
-  return `<article class="tcard"><div><div class="who">${c.who}</div><h4>${c.title}</h4></div>${body}${c.warn?`<div class="warn">${c.warn}</div>`:''}</article>`;
+  if(f&&c.calc){ const P=f.base;
+    body+=`<div class="tcalc num"><b>Расчёт для этого лота</b><div class="rate"><span>Базовая цена сайта</span><span class="v">${fmt(P)}</span></div>${c.calc(P,f).map(r=>`<div class="rate"><span>${r[0]}</span><span class="v">${r[1]}</span></div>`).join('')}</div>`; }
+  return `<article class="tcard"><div><div class="who">${c.who}</div><h4>${c.title}</h4></div>${body}${c.note?`<p class="fine" style="margin:0">*${c.note}</p>`:''}${c.warn?`<div class="warn">${c.warn}</div>`:''}</article>`;
 }
 
 /* ---------- helpers ---------- */
@@ -681,7 +689,8 @@ function home(){
       <span class="eyebrow">Текта Групп · Москва</span>
       <h1>Что обязательно нужно продавать и покупать</h1>
       <p>Квартиры в ЭРА, TWELVE, EVER, Пыжёвском и офисы в бизнес-центре AIR. Цены и наличие — из фидов застройщика.</p>
-      <div class="hero-note"><b>Рассрочка в ЭРА, 1 очередь:</b> ПВ от 30%, платёж 250 000 ₽/мес (до 50 м² — 150 000 ₽), до 30.03.2028. Рассрочка — от базовой цены сайта. <a href="#terms">Все условия ›</a></div>
+      <div class="hero-note"><b>Ипотека 4,4% во всех жилых проектах</b> (кроме коммерции AIR) — Совкомбанк, для всех (даже без детей), льготный период 18 мес., ПВ от 20,1%.</div>
+      <div class="hero-note" style="margin-top:0"><b>Рассрочка в ЭРА, 1 очередь:</b> ПВ от 30%, платёж 250 000 ₽/мес (до 50 м² — 150 000 ₽), до 30.03.2028. Рассрочка — от базовой цены сайта. <a href="#terms">Все условия ›</a></div>
       <div class="hero-note" style="margin-top:0"><b>Как читать цены:</b> зачёркнутая — базовая цена, крупная — цена со скидкой сайта (если скидки нет — базовая).</div>
     </div>
     <div class="tiles">
