@@ -778,6 +778,7 @@ const delTxt = d => d.split(', ').every(x=>x==='Сдан') ? 'сдан' : 'сд�
 function nav(route){
   const a = (h,t,on,cls='',extra='') => `<a href="#${h}" class="${cls}${on?' on':''}">${t}${extra}</a>`;
   document.getElementById('nav').innerHTML =
+    a('top','Топовые предложения застройщика',route==='top') +
     a('home','Что продавать',route==='home') + a('terms','Условия реализации',route==='terms') +
     `<hr><span class="cap">Лоты по проектам</span>` +
     PROJ.map(p=>a('p-'+p.slug,p.name,route==='p-'+p.slug,'sub',`<i>${flatsOf(p.slug).length}</i>`)).join('');
@@ -1061,6 +1062,15 @@ function terms(){
   app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tfilter=b.dataset.t;terms()});
 }
 
+/* ---------- ТОПОВЫЕ ПРЕДЛОЖЕНИЯ ЗАСТРОЙЩИКА ----------
+   Коды лотов из фида; список задаёт отдел (пока пусто). */
+const TOP=[];
+function topView(){
+  document.title='Топовые предложения · Текта';
+  const A=TOP.map(id=>FL.find(f=>f.id===id)).filter(Boolean);
+  app.innerHTML=`<section class="hero-main" style="border-radius:26px"><span class="eyebrow">Текта Групп</span><h1>Топовые предложения застройщика</h1><p>Лоты, которые застройщик просит продавать в первую очередь.</p></section>
+  ${A.length?`<section class="grid">${A.map(card).join('')}</section>`:`<div class="empty">Список топовых предложений скоро появится.</div>`}`;
+}
 /* ---------- статистика ---------- */
 async function statsView(){
   app.innerHTML=`<section class="hero-main" style="border-radius:26px"><span class="eyebrow">Статистика сайта</span><h1>Заходы</h1></section><div class="empty" id="stbox">Загружаю цифры…</div>`;
@@ -1119,6 +1129,7 @@ function render(){
   if(kv){const f=FL.find(x=>x.id===kv[1]); if(f){detail(f); nav('p-'+f.slug); lastRoute=h; scrollTo(0,0); return;}}
   document.title='Текта для агентов';
   if(pr && BY_SLUG[pr[1]]){route=h; projectView(pr[1]);}
+  else if(h==='top'){route='top'; topView();}
   else if(h==='terms'){route='terms'; terms();}
   else if(h==='stats'){route='stats'; statsView();}
   else home();
