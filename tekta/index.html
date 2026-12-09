@@ -501,6 +501,7 @@ td.r{font-weight:900;color:var(--accent)}
 .soonbox{background:var(--card);border-radius:26px;padding:28px;display:flex;flex-direction:column;gap:10px}
 .pgimg{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:18px;background:var(--surface)}
 .view{font-size:13px;color:var(--muted)}
+.pcard,.card{cursor:pointer}
 </style>
 
 <div class="shell">
@@ -764,7 +765,7 @@ function planBox(f,cls){
   </div>`;
 }
 function card(f){
-  return `<article class="card${f.bk?' bkd':''}">
+  return `<article class="card${f.bk?' bkd':''}" data-id="${esc(f.id)}">
     <a class="card-main" href="#kv-${esc(f.id)}">
       ${planBox(f,'plan')}
       <div class="body">
@@ -842,6 +843,11 @@ async function statsView(){
 
 /* ---------- routing ---------- */
 document.addEventListener('click',e=>{
+  /* вся карточка ЖК или квартиры — кликабельная (кроме кнопок и ссылок внутри) */
+  if(!e.target.closest('a,button,select,input')){
+    const pc=e.target.closest('.pcard[data-slug]'); if(pc){location.hash='p-'+pc.dataset.slug; return;}
+    const fc=e.target.closest('.card[data-id]'); if(fc){location.hash='kv-'+fc.dataset.id; return;}
+  }
   const hm=e.target.closest('a[href="#home"]'); if(hm){e.preventDefault(); const lw=document.getElementById('lwrap'); if(lw&&lw.classList.contains('on')) document.getElementById('lfull').click(); if(location.hash==='#home'||location.hash===''){render(); scrollTo(0,0);} else location.hash='home'; return;}
 });
 const scrolls={};
