@@ -704,13 +704,13 @@ async function savePdf(f,sel,btn,msg){
 
 
 /* ---------- Контакты (из таблиц Простора: «Работа с новостройками в ГК Простор», «Брокер-туры 2026») ---------- */
-const PARTNER=[["Александра Чернова","79268860199"],["Александра Чернова","79017897115"]];
+const PARTNER=[["Чернова Александра","79017897115"]];
 const telHref=t=>'tel:+'+t, telFmt=t=>`+7 ${t.slice(1,4)} ${t.slice(4,7)}-${t.slice(7,9)}-${t.slice(9)}`;
-const mgCard=([n,t])=>`<div class="mg pt"><a class="mg-link" href="${telHref(t)}" aria-label="Позвонить: ${esc(n)}, ${telFmt(t)}"><span class="mg-n">${esc(n)}</span><span class="mg-t num">${telFmt(t)}</span></a><div class="mg-act"><a class="mg-call" href="${telHref(t)}">📞 Позвонить</a><button type="button" class="mg-c" data-copy="${telFmt(t)}" aria-label="Скопировать номер ${esc(n)}">Копировать</button></div></div>`;
+const mgCard=([n,t])=>`<div class="mg pt"><a class="mg-link" href="${telHref(t)}" aria-label="Позвонить: ${esc(n)}, ${telFmt(t)}"><span class="mg-n">${esc(n)}<span class="mg-r">менеджер партнёрского отдела</span></span><span class="mg-t num">${telFmt(t)}</span></a><div class="mg-act"><a class="mg-call" href="${telHref(t)}">📞 Позвонить</a><button type="button" class="mg-c" data-copy="${telFmt(t)}" aria-label="Скопировать номер ${esc(n)}">Копировать</button></div></div>`;
 function mgrHtml(slug,compact){
   const p=BY_SLUG[slug], em=(PINFO[slug]||{}).email;
   return `<section class="mgr${compact?' cmp':''}"><div class="sechead" style="padding:0"><h2>Контакты Текты</h2><span class="fine">Звоните, чтобы записать клиента на встречу или уточнить ${p.kind==='o'?'офис':'квартиру'}</span></div>
-  <div class="mg-sub">Отдел партнёрских продаж Tekta Group · менеджер (два номера)</div><div class="mgrs">${PARTNER.map(mgCard).join('')}</div>
+  <div class="mg-sub">Менеджер партнёрского отдела Tekta Group — по всем ЖК</div><div class="mgrs">${PARTNER.map(mgCard).join('')}</div>
   ${em?`<div class="mg-sub">Отдел продаж ${esc(p.name)}: <span class="sel-t" style="color:var(--ink)">${esc(em)}</span></div>`:''}</section>`;
 }
 
