@@ -150,6 +150,14 @@ a.tile:hover{filter:brightness(.97)}
 .cgrid small{color:var(--muted);font-size:12.5px}
 .cgrid a{color:var(--blue);font-weight:700;text-decoration:none;font-size:16px}
 .sel-t{user-select:all;font-weight:700}
+.schart{display:flex;align-items:flex-end;gap:6px;height:150px;padding:6px 0;overflow-x:auto}
+.sbar{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:28px;flex:1}
+.sbv{display:flex;align-items:flex-end;gap:2px;height:124px}
+.sbv span{width:10px;border-radius:4px 4px 0 0;min-height:2px}
+.b1{background:var(--blue)}.b2{background:var(--accent)}
+.sbar small{font-size:11px;color:var(--muted)}
+.slegend{display:flex;gap:16px;font-size:13px;color:var(--muted)}.slegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+
 .pline.book{background:var(--blue-soft);border-radius:12px;padding:8px 12px;margin-bottom:6px;color:var(--ink)}
 .pline.book b{color:var(--blue)}
 .pline.book.ti{background:var(--accent-soft)}
@@ -548,6 +556,19 @@ td.r{font-weight:900;color:var(--accent)}
 .gal.zoomed img.pl{max-width:none;max-height:none;width:auto;cursor:zoom-out;margin:auto}
 .gal .gdl{position:absolute;width:auto;height:auto;border-radius:14px;padding:11px 18px;font-size:15px;text-decoration:none;background:var(--accent);color:#fff;font-weight:700;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:calc(16px + env(safe-area-inset-right,0px))}
 .planbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ltabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.ltab{border:0;background:var(--surface);border-radius:12px;padding:8px 14px;font-weight:700;font-size:14px;color:var(--ink)}
+.ltab[aria-selected="true"]{background:var(--blue);color:#fff}
+.fwrap{text-align:center}
+.fbox{position:relative;display:inline-block;max-width:100%}
+.fbox img{max-height:560px;max-width:100%;display:block}
+.fbox svg{position:absolute;inset:0;width:100%;height:100%}
+.fbox svg *{fill:var(--accent);fill-opacity:.45;stroke:var(--accent);stroke-width:2}
+.vbox{overflow-x:auto;border-radius:16px;cursor:grab}
+.vbox img{height:380px;width:auto;max-width:none;display:block}
+.vtxt{display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:var(--surface);border-radius:16px;padding:18px}
+.vtxt small{color:var(--muted)}.vtxt b{font-family:var(--display);font-weight:400;font-size:24px}
+
 .dplan img{cursor:zoom-in}
 .tsched{display:flex;flex-direction:column;gap:0}
 .tsched .cap{font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
@@ -743,10 +764,14 @@ const app = document.getElementById('app');
 
 /* Счётчики без регистрации (abacus.jasoncameron.dev) */
 const CNT_NS='prostor-tekta-agents-4q8w', CNT='https://abacus.jasoncameron.dev';
-const hit=key=>{ try{ fetch(`${CNT}/hit/${CNT_NS}/${key}`,{keepalive:true,mode:'cors'}).catch(()=>{}); }catch(e){} };
+const mskDay=(d=new Date())=>new Date(d.getTime()+3*3600e3).toISOString().slice(0,10).replace(/-/g,'');
+const hit1=key=>{ try{ fetch(`${CNT}/hit/${CNT_NS}/${key}`,{keepalive:true,mode:'cors'}).catch(()=>{}); }catch(e){} };
+/* каждый счётчик пишется дважды: всего и за день (для динамики) */
+const hit=key=>{ hit1(key); hit1(key+'-d'+mskDay()); };
 (function(){ if(location.hash==='#stats') return;
   try{ if(!sessionStorage.getItem('tk-v')){ sessionStorage.setItem('tk-v','1'); hit('visits'); } }catch(e){ hit('visits'); }
-  try{ if(!localStorage.getItem('tk-u')){ localStorage.setItem('tk-u','1'); hit('visitors'); } }catch(e){}
+  try{ if(!localStorage.getItem('tk-u')){ localStorage.setItem('tk-u','1'); hit1('visitors'); } }catch(e){}
+  try{ const d=mskDay(); if(localStorage.getItem('tk-ud')!==d){ localStorage.setItem('tk-ud',d); hit1('visitors-d'+d); } }catch(e){}
 })();
 
 /* Пул лотов с агентской скидкой (от базовой цены сайта). Ключ — код лота из фида. */
@@ -1000,6 +1025,23 @@ function card(f){
   </article>`;
 }
 
+/* ---------- вкладки лота: планировка / поэтажный план / вид из окна ---------- */
+const TOURS={ever:'https://tour.virtualland.ru/obrucheva/window-views/'};
+function lotTabs(f,p){
+  const T=[['pl','Планировка'],...(f.fp?[['fl','План этажа']]:[]),['vw','Вид из окна']];
+  const plan=`${planBox(f,'dplan')}${f.img?`<div class="planbtns"><button type="button" class="btn btn-main" data-plan="${esc(f.id)}">Увеличить планировку</button><a class="btn btn-soft" href="plans/${encodeURIComponent(f.img)}" download="plan-${p.slug}-${esc(f.id)}.webp">Скачать планировку</a></div>`:''}`;
+  const floor=f.fp?`<div class="fwrap"><div class="fbox"><img src="floors/${encodeURIComponent(f.fp)}" alt="План ${f.fl} этажа">${f.fs?`<svg viewBox="${esc(f.fvb)}" preserveAspectRatio="none" aria-hidden="true">${f.fs}</svg>`:''}</div></div>
+    <p class="fine" style="margin:8px 0 0">${f.fl} этаж · ${esc(f.b)}${f.s?', секция '+esc(f.s):''}. ${f.fs?'Квартира выделена оранжевым.':''}</p>`:'';
+  const view=f.wv?`<div class="vbox" title="Листайте вбок"><img src="views/${encodeURIComponent(f.wv)}" alt="Вид из окна" loading="lazy"></div>
+    <p class="fine" style="margin:8px 0 0">Панорама вида из окна с сайта TWELVE — листайте вбок.${f.view?' '+esc(f.view)+'.':''}</p>`
+    :`<div class="vtxt"><small>Вид из окон</small><b>${esc(f.view||'Уточняйте у менеджера')}</b>
+      ${TOURS[p.slug]?`<a class="btn btn-soft" href="${TOURS[p.slug]}" target="_blank" rel="noopener">Панорамы видов из окон ${esc(p.name)} ↗</a>`:''}
+      <a class="btn btn-soft" href="${p.slug==='era'?'https://era.center/flats/':p.slug==='ever'?'https://ever.ru/flat/':p.slug==='twelve'?'https://twelve.ru/flats/':p.site}${p.slug==='era'||p.slug==='ever'||p.slug==='twelve'?esc(f.id):''}" target="_blank" rel="noopener">Квартира на сайте ЖК ↗</a></div>`;
+  return `<div class="ltabs" role="tablist">${T.map(([k,l],i)=>`<button type="button" role="tab" class="ltab" data-lt="${k}" aria-selected="${i===0}">${l}</button>`).join('')}</div>
+    <div class="lpane" data-lp="pl">${plan}</div>${f.fp?`<div class="lpane" data-lp="fl" hidden>${floor}</div>`:''}<div class="lpane" data-lp="vw" hidden>${view}</div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lt]'); if(!b) return; const box=b.closest('.panel');
+  box.querySelectorAll('[data-lt]').forEach(x=>x.setAttribute('aria-selected',x===b)); box.querySelectorAll('[data-lp]').forEach(x=>x.hidden=x.dataset.lp!==b.dataset.lt);});
 /* ---------- FLAT DETAIL ---------- */
 function detail(f){
   const p=BY_SLUG[f.slug], o=f.t==='o', info=PINFO[f.slug]||{};
@@ -1007,7 +1049,7 @@ function detail(f){
   app.innerHTML=`
   <div class="back-row"><a class="pill" href="#p-${p.slug}">‹ Все ${o?'офисы':'квартиры'} ${esc(p.name)}</a><a class="pill" href="${p.site}" target="_blank" rel="noopener">Сайт ${esc(p.name)} ↗</a></div>
   <section class="detail">
-    <div class="panel">${planBox(f,'dplan')}${f.img?`<div class="planbtns"><button type="button" class="btn btn-main" data-plan="${esc(f.id)}">Увеличить планировку</button><a class="btn btn-soft" href="plans/${encodeURIComponent(f.img)}" download="plan-${p.slug}-${esc(f.id)}.webp">Скачать планировку</a></div>`:''}</div>
+    <div class="panel">${lotTabs(f,p)}</div>
     <div class="panel">
       <span class="eyebrow">${esc(p.name)} · ${esc(f.b)}${f.s?', секция '+esc(f.s):''}</span>
       <h1>${esc(RT(f))}, ${area(f.a)}</h1>
@@ -1068,18 +1110,32 @@ const TOP=[];
 function topView(){
   document.title='Топовые предложения · Текта';
   const A=TOP.map(id=>FL.find(f=>f.id===id)).filter(Boolean);
-  app.innerHTML=`<section class="hero-main" style="border-radius:26px"><span class="eyebrow">Текта Групп</span><h1>Топовые предложения застройщика</h1><p>Лоты, которые застройщик просит продавать в первую очередь.</p></section>
+  app.innerHTML=`<section class="hero-main" style="border-radius:26px"><span class="eyebrow">Текта Групп</span><h1>Топовые предложения застройщика</h1></section>
   ${A.length?`<section class="grid">${A.map(card).join('')}</section>`:`<div class="empty">Список топовых предложений скоро появится.</div>`}`;
 }
 /* ---------- статистика ---------- */
+const STATS_FROM='09.12.2026';
 async function statsView(){
-  app.innerHTML=`<section class="hero-main" style="border-radius:26px"><span class="eyebrow">Статистика сайта</span><h1>Заходы</h1></section><div class="empty" id="stbox">Загружаю цифры…</div>`;
-  const keys=['visitors','visits'];
-  const vals=await Promise.all(keys.map(k=>fetch(`${CNT}/get/${CNT_NS}/${k}`).then(r=>r.ok?r.json():{value:0}).then(d=>Math.max(0,d.value||0)).catch(()=>null)));
-  const n=x=>x==null?'—':x.toLocaleString('ru-RU');
-  document.getElementById('stbox').outerHTML=`<section class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-    <div class="tile t-blue" style="grid-column:auto"><b>${n(vals[0])}</b><span>уникальных посетителей (агентов)</span></div>
-    <div class="tile t-sky" style="grid-column:auto"><b>${n(vals[1])}</b><span>заходов на сайт</span></div></section>`;
+  app.innerHTML=`<section class="hero-main" style="border-radius:26px"><span class="eyebrow">Статистика сайта</span><h1>Заходы, скачивания, звонки</h1><p>Считается с ${STATS_FROM}. Обновите страницу, чтобы увидеть свежие цифры.</p></section><div class="empty" id="stbox">Загружаю цифры…</div>`;
+  const get=k=>fetch(`${CNT}/get/${CNT_NS}/${k}`).then(r=>r.ok?r.json():{value:0}).then(d=>Math.max(0,d.value||0)).catch(()=>null);
+  const keys=['visitors','visits','pdf','call',...PROJ.map(p=>'pdf-'+p.slug)];
+  const DAYS=21, days=[...Array(DAYS).keys()].map(i=>mskDay(new Date(Date.now()-(DAYS-1-i)*864e5)));
+  const dkeys=['visitors','visits','pdf','call'];
+  const [vals,dv]=await Promise.all([Promise.all(keys.map(get)),Promise.all(days.map(d=>Promise.all(dkeys.map(k=>get(k+'-d'+d)))))]);
+  const v=Object.fromEntries(keys.map((k,i)=>[k,vals[i]])); const n=x=>x==null?'—':x.toLocaleString('ru-RU');
+  const max=Math.max(1,...dv.map(r=>r[1]||0)), dlab=d=>d.slice(6,8)+'.'+d.slice(4,6);
+  const bars=days.map((d,i)=>{const r=dv[i], h=Math.round((r[1]||0)/max*120), h2=Math.round((r[0]||0)/max*120);
+    return `<div class="sbar" title="${dlab(d)}: заходов ${n(r[1])}, посетителей ${n(r[0])}, PDF ${n(r[2])}, звонков ${n(r[3])}"><div class="sbv"><span class="b1" style="height:${h}px"></span><span class="b2" style="height:${h2}px"></span></div><small>${dlab(d)}</small></div>`;}).join('');
+  document.getElementById('stbox').outerHTML=`<section class="tiles" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    <div class="tile t-blue" style="grid-column:auto"><b>${n(v.visitors)}</b><span>уникальных посетителей (агентов)</span></div>
+    <div class="tile t-sky" style="grid-column:auto"><b>${n(v.visits)}</b><span>заходов на сайт</span></div>
+    <div class="tile t-peach" style="grid-column:auto"><b>${n(v.pdf)}</b><span>скачано PDF</span></div>
+    <div class="tile t-mint" style="grid-column:auto"><b>${n(v.call)}</b><span>нажатий «Позвонить»</span></div></section>
+    <section class="panel"><h3>Скачивания PDF по ЖК</h3><div class="tblwrap"><table><thead><tr><th>ЖК</th><th>PDF</th></tr></thead><tbody>${PROJ.map(p=>`<tr><td>${esc(p.name)}</td><td class="r">${n(v['pdf-'+p.slug])}</td></tr>`).join('')}</tbody></table></div></section>
+    <section class="panel"><h3>Динамика по дням · последние ${DAYS} дней</h3>
+      <div class="schart">${bars}</div><div class="slegend"><span><i class="b1"></i>заходы</span><span><i class="b2"></i>уникальные посетители</span></div>
+      <div class="tblwrap"><table><thead><tr><th>День</th><th>Агенты за день</th><th>Заходы</th><th>PDF</th><th>Звонки</th></tr></thead><tbody>${days.map((d,i)=>[d,dv[i]]).reverse().map(([d,r])=>`<tr><td>${dlab(d)}.${d.slice(0,4)}</td>${r.map(x=>`<td class="r">${n(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <span class="fine">Уникальный посетитель — один браузер на одном устройстве; по дням — сколько разных агентов зашло в этот день. Заход — одно открытие сайта.</span></section>`;
 }
 
 /* ---------- галереи и просмотр планировок ---------- */
